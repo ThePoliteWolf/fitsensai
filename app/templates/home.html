@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, theme_toggle %}
+{% block content %}
+<header class="flex items-center justify-between">
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-widest text-brand-700 dark:text-brand-400">SwasthyaAI</p>
+    <h1 class="text-3xl font-bold tracking-tight">{{ title }}</h1>
+  </div>
+  <nav class="-mr-2 flex items-center" aria-label="Account">
+    <a href="/progress" class="btn-icon" aria-label="Progress">{{ icon("chart", "h-6 w-6") }}</a>
+    <a href="/goals" class="btn-icon" aria-label="Daily goals">{{ icon("target", "h-6 w-6") }}</a>
+    {{ theme_toggle() }}
+    <a href="/account" class="btn-icon" aria-label="Account: {{ user.email }}">
+      <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">{{ user.initial }}</span>
+    </a>
+  </nav>
+</header>
+
+{% if day != today %}
+  {# The week strip follows the day you're viewing, so today may not be in it. This is always the way home. #}
+  <div>
+    <a href="/" class="btn-secondary !min-h-11 !px-4 !text-sm">
+      {{ icon("back", "h-4 w-4") }} Back to today
+    </a>
+  </div>
+{% endif %}
+
+<nav aria-label="Choose day" class="grid grid-cols-7 gap-1">
+  {% for d, kcal in week %}
+    {% set selected = d == day %}
+    <a href="/?day={{ d }}" {% if selected %}aria-current="date"{% endif %}
+       aria-label="{{ d.strftime('%A %d %B') }}, {{ kcal | kcal }} kcal"
+       class="flex flex-col items-center gap-1 rounded-2xl px-1 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500
+              {{ 'bg-brand-600 text-white shadow-sm shadow-brand-600/25' if selected else 'hover:bg-slate-900/5 dark:hover:bg-white/10' }}">
+      <span class="text-[11px] font-medium uppercase {{ 'text-brand-100' if selected else 'text-slate-500 dark:text-slate-400' }}">{{ d.strftime("%a") }}</span>
+      <span class="text-base font-semibold tabular-nums">{{ d.day }}</span>
+      <span class="h-1 w-6 overflow-hidden rounded-full {{ 'bg-white/30' if selected else 'bg-slate-200 dark:bg-slate-700' }}">
+        <span class="block h-full rounded-full {{ 'bg-white' if selected else 'bg-brand-500' }}"
+              style="width: {{ percent(kcal, goal.calories) if goal else (100 if kcal else 0) }}%"></span>
+      </span>
+    </a>
+  {% endfor %}
+</nav>
+
+{% include "_reaction.html" %}
+
+{% include "_hero.html" %}
+
+<section class="card" aria-label="Log food">
+  <form id="composer" hx-post="/parse" hx-target="#review-body" hx-swap="innerHTML" hx-disabled-elt="find [data-send]" hx-sync="this:drop" class="group space-y-3">
+    <input type="hidden" name="day" value="{{ day }}">
+    <label for="text" class="block text-base font-semibold">What did you eat?</label>
+    <textarea id="text" name="text" rows="2" maxlength="{{ meal_text_limit }}" required data-draft enterkeyhint="send"
+              placeholder="e.g. 2 roti, dal tadka and a glass of chaas"
+              class="field resize-none"></textarea>
+
+    {% if usuals %}
+      <div>
+        <p class="mb-1.5 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Your usuals</p>
+        <ul class="flex flex-wrap gap-2">
+          {% for food in usuals %}
+            <li><button type="button" class="chip" data-chip
+                        data-text="{{ '100 g' if food.unit == 'g' else '1 ' ~ food.unit }} {{ food.name }}">+ {{ food.name }}</button></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <button type="submit" data-send class="btn-primary">
+      <span class="inline-flex items-center gap-2 group-[.htmx-request]:hidden">{{ icon("sparkle") }} Work out the macros</span>
+      <span class="hidden items-center gap-2 group-[.htmx-request]:inline-flex" role="status">
+        <svg class="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".25"/>
+          <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        Working it out&hellip;
+      </span>
+    </button>
+    <div id="parse-error" aria-live="polite"></div>
+  </form>
+</section>
+
+<section aria-labelledby="meals-title">
+  {# Closed by default. With nothing logged it starts open so the "nothing yet" hint isn't hidden behind a tap. #}
+  <details id="meals" class="group space-y-3" {{ "open" if not meals }}>
+    <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-2xl px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 [&::-webkit-details-marker]:hidden">
+      <h2 id="meals-title" class="text-lg font-semibold">Meals</h2>
+      <span class="flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400">
+        {{ meals | length }} logged {{ icon("chevron", "h-4 w-4 transition group-open:rotate-180") }}
+      </span>
+    </summary>
+    <div class="space-y-3">
+      {% for meal in meals %}
+        {% include "_meal.html" %}
+      {% else %}
+        <div class="rounded-3xl border-2 border-dashed border-slate-200 px-6 py-10 text-center dark:border-slate-700">
+          <p class="font-medium">Nothing logged {{ "yet" if day == today else "for this day" }}.</p>
+          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Type what you ate above and I'll do the maths.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </details>
+</section>
+
+{% include "_activity.html" %}
+
+{# The review sheet: opened by app.js when /parse returns results. #}
+<dialog id="review" aria-labelledby="review-title"
+        class="mb-0 mt-auto w-full max-w-lg overflow-hidden rounded-t-3xl bg-white p-0 text-slate-900 shadow-2xl
+               backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm sm:my-auto sm:rounded-3xl dark:bg-slate-900 dark:text-slate-100">
+  <div id="review-body"></div>
+</dialog>
+{% endblock %}

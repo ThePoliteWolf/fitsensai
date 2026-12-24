@@ -1,0 +1,86 @@
+{% from "_ui.html" import icon %}
+{% macro change(kg, label) %}
+  {% if kg is not none %}
+    <li class="rounded-full bg-slate-100 px-3 py-1 text-sm tabular-nums dark:bg-slate-700">{{ "%+.1f" | format(kg) }} kg <span class="text-slate-500 dark:text-slate-400">{{ label }}</span></li>
+  {% endif %}
+{% endmacro %}
+
+<section class="card space-y-4" aria-labelledby="weight-title">
+  <h2 id="weight-title" class="text-lg font-semibold">Weight</h2>
+
+  <form method="post" action="/weight" class="space-y-3">
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label for="weight_kg" class="label">Weight (kg)</label>
+        <input id="weight_kg" name="weight_kg" inputmode="decimal" autocomplete="off" required placeholder="e.g. 72.4" class="field"
+               value="{{ entered.weight_kg if entered else '' }}">
+      </div>
+      <div>
+        <label for="day" class="label">Date</label>
+        <input id="day" name="day" type="date" value="{{ (entered.day if entered and entered.day else today) }}" max="{{ today }}" class="field">
+      </div>
+    </div>
+    {% if error %}<p role="alert" class="text-sm text-rose-700 dark:text-rose-300">{{ error }}</p>{% endif %}
+    <button class="btn-primary">Save weight</button>
+  </form>
+
+  {% if latest %}
+    <div>
+      <p class="text-3xl font-bold tabular-nums">{{ latest.weight_kg | kg }} <span class="text-lg font-medium text-slate-500 dark:text-slate-400">kg</span></p>
+      <p class="text-sm text-slate-500 dark:text-slate-400">on {{ latest.day.strftime("%d %b") }}
+        {%- if to_go_kg is defined %} ·
+          {% if to_go_kg | abs < 0.1 %}you're at your goal weight
+          {% else %}{{ to_go_kg | abs | num }} kg to {{ "lose" if to_go_kg > 0 else "gain" }}{% endif %}
+        {%- endif %}</p>
+      {% if change_7 is not none or change_30 is not none %}
+        <ul class="mt-2 flex flex-wrap gap-2" aria-label="Weight change">
+          {{ change(change_7, "in 7 days") }}{{ change(change_30, "in 30 days") }}
+        </ul>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if weight_chart %}
+    {% set w = weight_chart %}
+    <svg viewBox="0 0 {{ w.width }} {{ w.height }}" class="w-full" role="img"
+         aria-label="Line chart of your weight from {{ w.start_day.strftime('%d %b') }} to {{ w.end_day.strftime('%d %b') }}, between {{ w.low_kg | kg }} and {{ w.high_kg | kg }} kg.">
+      <g class="fill-slate-500 dark:fill-slate-400" font-size="9" text-anchor="end">
+        <text x="32" y="16">{{ w.high_kg | kg }}</text>
+        <text x="32" y="{{ w.height - 22 }}">{{ w.low_kg | kg }}</text>
+      </g>
+      {% if w.target_y is not none %}
+        <line x1="36" x2="{{ w.width - 8 }}" y1="{{ w.target_y | round(1) }}" y2="{{ w.target_y | round(1) }}" stroke-dasharray="4 3" class="stroke-brand-600" />
+        <text x="{{ w.width - 8 }}" y="{{ (w.target_y - 3) | round(1) }}" font-size="9" text-anchor="end" class="fill-brand-700 dark:fill-brand-400">Goal {{ w.target_kg | num }}</text>
+      {% endif %}
+      <path d="{{ w.path }}" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="stroke-slate-700 dark:stroke-slate-200" />
+      {% for p in w.points %}<circle cx="{{ p.x | round(1) }}" cy="{{ p.y | round(1) }}" r="3" class="fill-brand-600" />{% endfor %}
+      <g class="fill-slate-500 dark:fill-slate-400" font-size="8">
+        <text x="36" y="{{ w.height - 6 }}">{{ w.start_day.strftime("%d %b") }}</text>
+        <text x="{{ w.width - 8 }}" y="{{ w.height - 6 }}" text-anchor="end">{{ w.end_day.strftime("%d %b") }}</text>
+      </g>
+    </svg>
+    {% if goal and goal.target_weight_kg and w.target_y is none %}
+      <p class="text-xs text-slate-500 dark:text-slate-400">Your goal weight is {{ goal.target_weight_kg | num }} kg (off this chart).</p>
+    {% endif %}
+  {% else %}
+    <p class="rounded-2xl border-2 border-dashed border-slate-200 p-4 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+      Add at least two weigh-ins, on different days, to see your trend.
+    </p>
+  {% endif %}
+
+  {% if recent %}
+    <div>
+      <h3 class="mb-1 text-sm font-semibold text-slate-600 dark:text-slate-300">Recent weigh-ins</h3>
+      <ul class="divide-y divide-slate-100 dark:divide-slate-700">
+        {% for entry in recent %}
+          <li class="flex items-center justify-between py-1">
+            <span class="tabular-nums">{{ entry.day.strftime("%a %d %b") }} <span class="font-semibold">· {{ entry.weight_kg | kg }} kg</span></span>
+            <form method="post" action="/weight/{{ entry.id }}/delete">
+              <button class="btn-icon" aria-label="Delete the {{ entry.weight_kg | kg }} kg weigh-in on {{ entry.day.strftime('%d %b') }}">{{ icon("trash") }}</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+</section>

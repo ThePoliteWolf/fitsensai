@@ -1,0 +1,107 @@
+{# The weekly recap. Colour is only a hint: the headline and the words say the same thing. #}
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}Your week · SwasthyaAI{% endblock %}
+{% block content %}
+<header class="flex items-center gap-1">
+  <a href="/progress" class="btn-icon -ml-3" aria-label="Back to progress">{{ icon("back", "h-6 w-6") }}</a>
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-widest text-brand-700 dark:text-brand-400">SwasthyaAI</p>
+    <h1 class="text-3xl font-bold tracking-tight">Your week</h1>
+  </div>
+</header>
+
+{% if not goal %}
+  <section class="card space-y-3" aria-labelledby="recap-title">
+    <h2 id="recap-title" class="text-xl font-semibold">Set your goals first</h2>
+    <p class="text-sm text-slate-600 dark:text-slate-300">Once you have a daily calorie target, I can sum up your week.</p>
+    <a href="/goals" class="btn-primary">Set my daily goals</a>
+  </section>
+{% else %}
+  {% set r = recap %}
+  {% set tones = {
+    "great": "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+    "okay": "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
+    "rough": "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300",
+    "need_data": "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
+  } %}
+  <section class="card space-y-4" aria-labelledby="recap-title">
+    <div class="flex items-start gap-3">
+      <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full {{ tones[r.state] }}" aria-hidden="true">
+        {{ icon("check" if r.state == "great" else "sparkle" if r.state != "need_data" else "chart", "h-6 w-6") }}
+      </span>
+      <div>
+        <h2 id="recap-title" class="text-xl font-semibold leading-tight">{{ r.headline }}</h2>
+        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ r.start.strftime("%a %d %b") }} to {{ r.end.strftime("%a %d %b") }} &middot; {{ r.days_logged }} of 7 days logged</p>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">{{ r.message }}</p>
+      </div>
+    </div>
+
+    {% if r.state != "need_data" %}
+      <dl class="grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-2xl bg-slate-50 p-3 dark:bg-slate-900/60">
+          <dt class="text-xs text-slate-500 dark:text-slate-400">Daily average</dt>
+          <dd class="text-lg font-semibold tabular-nums">{{ r.average_kcal | kcal }}</dd>
+          <dd class="text-xs text-slate-500 dark:text-slate-400">of {{ r.target_kcal | kcal }} kcal</dd>
+        </div>
+        <div class="rounded-2xl bg-slate-50 p-3 dark:bg-slate-900/60">
+          <dt class="text-xs text-slate-500 dark:text-slate-400">Near target</dt>
+          <dd class="text-lg font-semibold tabular-nums">{{ r.near_target_days }} of {{ r.days_logged }}</dd>
+          <dd class="text-xs text-slate-500 dark:text-slate-400">days</dd>
+        </div>
+        {% if r.protein_target_g %}
+          <div class="rounded-2xl bg-slate-50 p-3 dark:bg-slate-900/60">
+            <dt class="text-xs text-slate-500 dark:text-slate-400">Protein goal</dt>
+            <dd class="text-lg font-semibold tabular-nums">{{ r.protein_days }} of {{ r.days_logged }}</dd>
+            <dd class="text-xs text-slate-500 dark:text-slate-400">days</dd>
+          </div>
+        {% endif %}
+      </dl>
+
+      <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-200">
+        <li>Protein: <strong class="tabular-nums">{{ r.average_protein_g | num(0) }} g</strong> a day on average{% if r.protein_target_g %} (goal {{ r.protein_target_g }} g){% endif %}.</li>
+        {% if r.best_day %}
+          <li>Best day: <strong>{{ r.best_day.day.strftime("%A %d %b") }}</strong>, {{ r.best_day.calories | kcal }} kcal with {{ r.best_day.protein_g | num(0) }} g protein.</li>
+        {% endif %}
+        {% if r.weight_change_kg is not none %}
+          <li>Weight this week: <strong class="tabular-nums">{{ "+" if r.weight_change_kg > 0 }}{{ r.weight_change_kg | num }} kg</strong>.</li>
+        {% endif %}
+      </ul>
+    {% endif %}
+    <p class="text-xs text-slate-500 dark:text-slate-400">The last 7 full days (today isn't finished), judged against your normal goal. Rough estimates, not medical advice.</p>
+  </section>
+
+  {% if r.state != "need_data" %}
+    <section class="card space-y-3" aria-labelledby="slots-title">
+      <h2 id="slots-title" class="text-lg font-semibold">Where your calories go</h2>
+      {% if r.slots %}
+        {% set big = r.biggest_slot %}
+        <p class="text-sm text-slate-600 dark:text-slate-300">
+          {% if big.key == "snack" %}Snacks add up to the biggest share of your calories: {{ big.percent }}%.
+          {% else %}{{ big.label }} is your biggest meal, with {{ big.percent }}% of your calories.{% endif %}
+        </p>
+        <ul class="space-y-3">
+          {% for slot in r.slots %}
+            <li>
+              <div class="flex items-baseline justify-between text-sm">
+                <span class="font-medium">{{ slot.label }}</span>
+                <span class="tabular-nums text-slate-500 dark:text-slate-400">{{ slot.percent }}% &middot; {{ slot.kcal | kcal }} kcal</span>
+              </div>
+              <div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
+                <div class="h-full rounded-full bg-brand-500" style="width: {{ slot.percent }}%"></div>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+        {% if r.has_unlabelled %}
+          <p class="text-xs text-slate-500 dark:text-slate-400">Meals saved without a type aren't counted here.</p>
+        {% endif %}
+      {% else %}
+        <p class="text-sm text-slate-600 dark:text-slate-300">
+          Pick breakfast, lunch, dinner or snack when you log a meal and I'll show where your calories go.
+        </p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endif %}
+{% endblock %}

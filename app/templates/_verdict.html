@@ -1,0 +1,58 @@
+{# The "am I on track?" card. Colour is only a hint: the headline and the mark say the same thing in words. #}
+{% from "_ui.html" import icon %}
+{% set tones = {
+  "on_track":  {"badge": "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300", "mark": ""},
+  "close":     {"badge": "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300", "mark": "~"},
+  "off_track": {"badge": "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300", "mark": "!"},
+  "need_data": {"badge": "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300", "mark": "…"},
+} %}
+
+{% if not goal %}
+  <section class="card space-y-3" aria-labelledby="verdict-title">
+    <h2 id="verdict-title" class="text-xl font-semibold">Set your goals first</h2>
+    <p class="text-sm text-slate-600 dark:text-slate-300">Once you have a daily calorie target, I can tell you whether you're on track.</p>
+    <a href="/goals" class="btn-primary">Set my daily goals</a>
+  </section>
+{% else %}
+  {% set a = assessment %}
+  {% set tone = tones[a.state] %}
+  <section class="card space-y-4" aria-labelledby="verdict-title">
+    <div class="flex items-start gap-3">
+      <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-bold {{ tone.badge }}" aria-hidden="true">{% if a.state == "on_track" %}{{ icon("check", "h-6 w-6") }}{% else %}{{ tone.mark }}{% endif %}</span>
+      <div>
+        <h2 id="verdict-title" class="text-xl font-semibold leading-tight">{{ a.headline }}</h2>
+        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ a.detail }}</p>
+      </div>
+    </div>
+
+    {% if a.state != "need_data" %}
+      <dl class="grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-2xl bg-slate-50 p-3 dark:bg-slate-900/60">
+          <dt class="text-xs text-slate-500 dark:text-slate-400">Daily average</dt>
+          <dd class="text-lg font-semibold tabular-nums">{{ a.average_kcal | kcal }}</dd>
+        </div>
+        <div class="rounded-2xl bg-slate-50 p-3 dark:bg-slate-900/60">
+          <dt class="text-xs text-slate-500 dark:text-slate-400">Target</dt>
+          <dd class="text-lg font-semibold tabular-nums">{{ goal.calories | kcal }}</dd>
+        </div>
+        <div class="rounded-2xl bg-slate-50 p-3 dark:bg-slate-900/60">
+          <dt class="text-xs text-slate-500 dark:text-slate-400">Near target</dt>
+          <dd class="text-lg font-semibold tabular-nums">{{ a.on_target_days }} of {{ a.days_logged }}</dd>
+        </div>
+      </dl>
+      {% if a.estimated_weekly_kg is not none %}
+        <p class="rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200">
+          {% if a.estimated_weekly_kg == a.planned_weekly_kg %}
+            At this pace you'd {{ a.estimated_weekly_kg | weekly_change }}, which matches your plan.
+          {% else %}
+            At this pace you'd {{ a.estimated_weekly_kg | weekly_change }}.
+            Your plan: {{ a.planned_weekly_kg | weekly_change }}.
+          {% endif %}
+        </p>
+      {% endif %}
+    {% endif %}
+    <p class="text-xs text-slate-500 dark:text-slate-400">
+      Based on your last 7 full days of logged food. These are rough estimates, not medical advice.
+    </p>
+  </section>
+{% endif %}

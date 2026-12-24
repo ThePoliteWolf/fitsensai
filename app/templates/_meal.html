@@ -1,0 +1,47 @@
+{% from "_ui.html" import icon %}
+<article class="card !p-4">
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
+        {% if meal.slot %}<span class="font-semibold text-brand-700 dark:text-brand-400">{{ MEAL_SLOTS[meal.slot] }}</span> &middot; {% endif %}{{ meal.created_at | clock(tz) }}
+      </p>
+      <p class="mt-0.5 font-medium leading-snug">{{ meal.raw_text }}</p>
+    </div>
+    <div class="flex shrink-0 items-center gap-0.5">
+      <p class="text-lg font-bold tabular-nums">{{ meal.calories | kcal }}<span class="ml-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">kcal</span></p>
+      <form method="post" action="/meals/{{ meal.id }}/delete" data-keep-meals-open onsubmit="return confirm('Delete this meal?')">
+        <input type="hidden" name="day" value="{{ day }}">
+        <button class="btn-icon -mr-2 h-10 w-10" aria-label="Delete meal: {{ meal.raw_text }}">{{ icon("trash", "h-[18px] w-[18px]") }}</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="mt-2 flex flex-wrap gap-1.5">
+    {% for key, macro in MACROS.items() %}
+      <span class="rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums {{ macro.chip }}">{{ macro.short }} {{ meal[key] | num(0) }}g</span>
+    {% endfor %}
+  </div>
+
+  <details class="group mt-3 border-t border-slate-100 pt-2 dark:border-slate-700">
+    <summary class="flex min-h-9 cursor-pointer items-center gap-1 text-sm font-medium text-brand-700 dark:text-brand-400">
+      {{ meal.items | length }} item{{ "s" if meal.items | length != 1 }}
+      {{ icon("chevron", "h-4 w-4 transition group-open:rotate-180") }}
+    </summary>
+    <ul class="divide-y divide-slate-100 dark:divide-slate-700">
+      {% for item in meal.items %}
+        <li class="py-2.5">
+          <div class="flex items-baseline justify-between gap-3">
+            <p class="font-medium">{{ item.name }}
+              <span class="text-sm font-normal text-slate-500 dark:text-slate-400">{{ item.quantity | num(2) }} {{ item.unit }} &middot; {{ item.grams | num(0) }} g</span>
+            </p>
+            <p class="shrink-0 font-semibold tabular-nums">{{ item.calories | kcal }} <span class="text-xs font-medium text-slate-500 dark:text-slate-400">kcal</span></p>
+          </div>
+          <p class="mt-0.5 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+            P {{ item.protein_g | num }} &middot; C {{ item.carbs_g | num }} &middot; F {{ item.fat_g | num }}
+          </p>
+          {% if item.assumptions %}<p class="mt-0.5 text-xs italic text-slate-500 dark:text-slate-400">{{ item.assumptions }}</p>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </details>
+</article>

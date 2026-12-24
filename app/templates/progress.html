@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}Progress · SwasthyaAI{% endblock %}
+{% block content %}
+<header class="flex items-center gap-1">
+  <a href="/" class="btn-icon -ml-3" aria-label="Back to today">{{ icon("back", "h-6 w-6") }}</a>
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-widest text-brand-700 dark:text-brand-400">SwasthyaAI</p>
+    <h1 class="text-3xl font-bold tracking-tight">Progress</h1>
+  </div>
+</header>
+
+<a href="/recap" class="card flex min-h-11 items-center justify-between !py-3 font-semibold transition hover:ring-brand-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+  Your week in review
+  {{ icon("back", "h-5 w-5 rotate-180 text-slate-400") }}
+</a>
+
+{% include "_verdict.html" %}
+{% if goal %}{% include "_calorie_chart.html" %}{% endif %}
+{% include "_weight.html" %}
+{% endblock %}

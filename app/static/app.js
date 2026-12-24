@@ -1,0 +1,218 @@
+// ---------------------------------------------------------------------------
+// Macro Tracker front-end. Plain JS, no build step. Sections:
+//   1. Draft  - keep what the user typed until a meal is saved
+//   2. Composer - chips, Enter to send
+//   3. Review sheet - open/close, stepper, live totals
+//   4. Errors - never fail silently
+//   5. Meals list - starts closed; stays open across a delete
+//   6. Meal reaction - the praise/roast banner after "Add to log"
+//   7. Info buttons - the small "i" next to a setting shows/hides its explanation
+// ---------------------------------------------------------------------------
+
+const $ = (selector, root = document) => root.querySelector(selector);
+
+// --- 1. Draft --------------------------------------------------------------
+// Survives errors, refreshes, and being bounced to the login page.
+const DRAFT_KEY = 'macro-tracker-draft';
+
+function readDraft() {
+  try { return localStorage.getItem(DRAFT_KEY) || ''; } catch (e) { return ''; }
+}
+function writeDraft(text) {
+  try { localStorage.setItem(DRAFT_KEY, text); } catch (e) { /* private mode: no draft, no problem */ }
+}
+function clearDraft() {
+  try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* ignore */ }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  const box = $('[data-draft]');
+  if (!box) return;
+  if (!box.value) box.value = readDraft();
+  box.addEventListener('input', () => writeDraft(box.value));
+});
+
+// The server sends this event only after a meal was really saved.
+document.addEventListener('mealSaved', function (event) {
+  clearDraft();
+  window.location.href = event.detail.url;
+});
+
+// --- 2. Composer -----------------------------------------------------------
+// Enter sends (Shift+Enter makes a new line).
+document.addEventListener('keydown', function (event) {
+  const box = event.target;
+  if (!box.matches || !box.matches('[data-draft]')) return;
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    box.form.requestSubmit();
+  }
+});
+
+// "Your usuals" chips append their text to the box.
+document.addEventListener('click', function (event) {
+  const chip = event.target.closest('[data-chip]');
+  if (!chip) return;
+  const box = $('[data-draft]');
+  box.value = box.value.trim() ? box.value.trim().replace(/[,]+$/, '') + ', ' + chip.dataset.text : chip.dataset.text;
+  box.dispatchEvent(new Event('input', { bubbles: true }));  // saves the draft
+  box.focus();
+});
+
+// --- 3. Review sheet -------------------------------------------------------
+const trim = (n, decimals) => String(parseFloat(n.toFixed(decimals)));
+
+document.addEventListener('htmx:afterSwap', function (event) {
+  if (event.detail.target.id !== 'review-body') return;
+  const dialog = $('#review');
+  if (!dialog.open) dialog.showModal();
+});
+
+document.addEventListener('click', function (event) {
+  const dialog = $('#review');
+  if (event.target === dialog || event.target.closest('[data-close]')) dialog.close();  // backdrop or Cancel/X
+});
+
+// Quantity changed: scale grams and macros by the same ratio.
+function scaleRow(input) {
+  const previous = parseFloat(input.dataset.prev);
+  const next = parseFloat(input.value);
+  if (!(previous > 0) || !(next > 0)) return;
+  const ratio = next / previous;
+  input.closest('[data-item]').querySelectorAll('[data-scale]').forEach(function (el) {
+    const value = parseFloat(el.value);
+    if (!isNaN(value)) el.value = Math.round(value * ratio * 10) / 10;
+  });
+  input.dataset.prev = next;
+}
+
+// Re-draw the read-only summary (kcal, chips, total) from the real input values.
+function refreshReview(form) {
+  let total = 0;
+  form.querySelectorAll('[data-item]').forEach(function (row) {
+    const field = (name) => row.querySelector('[name="' + name + '"]');
+    const number = (name) => parseFloat(field(name).value) || 0;
+    const bind = (name, text) => { row.querySelector('[data-bind="' + name + '"]').textContent = text; };
+
+    bind('name', field('name').value);
+    bind('amount', trim(number('quantity'), 2) + ' ' + field('unit').value + ' \u00b7 ' + trim(number('grams'), 0) + ' g');
+    bind('calories', Math.round(number('calories')).toLocaleString());
+    ['protein_g', 'carbs_g', 'fat_g'].forEach((name) => bind(name, trim(number(name), 0)));
+    total += number('calories');
+  });
+  $('[data-total]', form).textContent = Math.round(total).toLocaleString();
+  $('[data-submit]', form).disabled = !$('[data-item]', form);
+}
+
+document.addEventListener('input', function (event) {
+  const form = event.target.closest('[data-review]');
+  if (!form) return;
+  if (event.target.matches('[data-qty]')) scaleRow(event.target);
+  refreshReview(form);
+});
+
+document.addEventListener('click', function (event) {
+  const form = event.target.closest('[data-review]');
+  if (!form) return;
+
+  const stepper = event.target.closest('[data-step]');
+  if (stepper) {
+    const input = $('[data-qty]', stepper.closest('[data-item]'));
+    const next = Math.max(0.5, (parseFloat(input.value) || 1) + Number(stepper.dataset.step) * 0.5);
+    input.value = trim(next, 2);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  if (event.target.closest('[data-remove]')) {
+    event.target.closest('[data-item]').remove();
+    refreshReview(form);
+  }
+});
+
+// The "remember" checkbox feeds a hidden 0/1 field so it lines up row-by-row on the server.
+document.addEventListener('change', function (event) {
+  if (!event.target.matches('[data-remember]')) return;
+  event.target.closest('label').querySelector('[name="remember"]').value = event.target.checked ? '1' : '0';
+});
+
+// --- 4. Errors -------------------------------------------------------------
+function showRequestError(event, message) {
+  // A failed /parse has its target inside the (closed) sheet, so show it beside the text box instead.
+  const isParse = event.detail.pathInfo && event.detail.pathInfo.requestPath === '/parse';
+  const target = isParse ? $('#parse-error') : event.detail.target;
+  if (!target) return;
+  target.innerHTML = '<p role="alert" class="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-600/20 ' +
+    'dark:bg-amber-500/10 dark:text-amber-200"></p>';
+  target.firstChild.textContent = message;
+}
+document.addEventListener('htmx:beforeRequest', function (event) {
+  const slot = $('#parse-error');
+  if (slot && event.detail.pathInfo.requestPath === '/parse') slot.innerHTML = '';
+});
+document.addEventListener('htmx:responseError', function (event) {
+  showRequestError(event, 'Something went wrong on the server. Your text is still here, try again.');
+});
+document.addEventListener('htmx:sendError', function (event) {
+  showRequestError(event, "Can't reach the server. Check your connection. Your text is still here.");
+});
+
+// --- Goals page: show only the height unit in use --------------------------
+document.addEventListener('change', function (event) {
+  if (!event.target.matches('[name="height_unit"]')) return;
+  document.querySelectorAll('[data-height-panel]').forEach(function (panel) {
+    const active = panel.dataset.heightPanel === event.target.value;
+    panel.hidden = !active;
+    panel.querySelectorAll('input').forEach((input) => { input.disabled = !active; });  // disabled inputs aren't submitted
+  });
+});
+
+// Bring freshly calculated goals into view.
+document.addEventListener('htmx:afterSwap', function (event) {
+  if (event.detail.target.id === 'targets') event.detail.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+// --- 5. Meals list ----------------------------------------------------------
+// The list starts closed. Deleting a meal reloads the page, so keep it open for that ONE reload;
+// otherwise clearing three meals would mean reopening the list three times.
+const KEEP_MEALS_OPEN_KEY = 'macro-tracker-meals-open-once';
+
+document.addEventListener('submit', function (event) {
+  if (event.defaultPrevented) return;  // the person answered "Cancel" to the delete confirmation
+  if (!event.target.matches || !event.target.matches('[data-keep-meals-open]')) return;
+  try { sessionStorage.setItem(KEEP_MEALS_OPEN_KEY, '1'); } catch (e) { /* ignore: it just starts closed */ }
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+  let keepOpen = false;
+  try {
+    keepOpen = sessionStorage.getItem(KEEP_MEALS_OPEN_KEY) === '1';
+    sessionStorage.removeItem(KEEP_MEALS_OPEN_KEY);  // one-shot: the next fresh visit starts closed again
+  } catch (e) { /* ignore */ }
+  const meals = $('#meals');
+  if (keepOpen && meals) meals.open = true;
+});
+
+// --- 6. Meal reaction -------------------------------------------------------
+// Shown once: drop ?saved= from the address so a reload (or Back) doesn't show it again.
+document.addEventListener('DOMContentLoaded', function () {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('saved')) return;
+  url.searchParams.delete('saved');
+  window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+});
+
+document.addEventListener('click', function (event) {
+  const button = event.target.closest && event.target.closest('[data-dismiss-reaction]');
+  if (button) button.closest('[data-reaction]').remove();
+});
+
+// --- 7. Info buttons --------------------------------------------------------
+// The button names the panel it controls (aria-controls); the panel starts hidden.
+document.addEventListener('click', function (event) {
+  const button = event.target.closest && event.target.closest('[data-info-toggle]');
+  if (!button) return;
+  const panel = document.getElementById(button.getAttribute('aria-controls'));
+  const open = button.getAttribute('aria-expanded') !== 'true';
+  button.setAttribute('aria-expanded', String(open));
+  panel.hidden = !open;
+});

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, segmented %}
+{% block title %}Goals · SwasthyaAI{% endblock %}
+{% block content %}
+<header class="flex items-center gap-1">
+  <a href="/" class="btn-icon -ml-3" aria-label="Back to today">{{ icon("back", "h-6 w-6") }}</a>
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-widest text-brand-700 dark:text-brand-400">SwasthyaAI</p>
+    <h1 class="text-3xl font-bold tracking-tight">Daily goals</h1>
+  </div>
+</header>
+
+<section class="card space-y-5" aria-labelledby="about-title">
+  <div>
+    <h2 id="about-title" class="text-lg font-semibold">About you</h2>
+    <p class="text-sm text-slate-500 dark:text-slate-400">I'll estimate your daily targets from these.</p>
+  </div>
+
+  <form hx-post="/goals/calculate" hx-target="#targets" class="space-y-5">
+    <div class="grid grid-cols-2 gap-3">
+      <label class="block"><span class="label">Weight (kg)</span>
+        <input name="weight_kg" type="number" step="any" min="25" max="400" required inputmode="decimal"
+               value="{{ stats.weight_kg | num if stats and stats.weight_kg else '' }}" class="field"></label>
+      <label class="block"><span class="label">Goal weight (kg)</span>
+        <input name="target_weight_kg" type="number" step="any" min="25" max="400" required inputmode="decimal"
+               value="{{ stats.target_weight_kg | num if stats and stats.target_weight_kg else '' }}" class="field"></label>
+      <label class="block"><span class="label">Age</span>
+        <input name="age" type="number" min="15" max="100" required inputmode="numeric"
+               value="{{ stats.age if stats and stats.age else '' }}" class="field"></label>
+      <div>
+        <span class="label">Sex</span>
+        {{ segmented("sex", [("male", "Male"), ("female", "Female")], stats.sex if stats and stats.sex else "male") }}
+      </div>
+    </div>
+
+    <div>
+      <div class="mb-1.5 flex items-center justify-between gap-3">
+        <span class="label !mb-0">Height</span>
+        <div class="w-36">{{ segmented("height_unit", [("cm", "cm"), ("ftin", "ft / in")], "cm") }}</div>
+      </div>
+      <div data-height-panel="cm">
+        <input name="height_cm" type="number" step="any" min="100" max="250" required inputmode="decimal" aria-label="Height in centimetres" placeholder="Height in cm"
+               value="{{ stats.height_cm | num if stats and stats.height_cm else '' }}" class="field">
+      </div>
+      <div data-height-panel="ftin" hidden class="grid grid-cols-2 gap-3">
+        <input name="height_ft" type="number" step="1" min="3" max="8" required disabled inputmode="numeric" aria-label="Feet" placeholder="Feet" class="field">
+        <input name="height_in" type="number" step="any" min="0" max="11.9" disabled inputmode="decimal" aria-label="Inches" placeholder="Inches" class="field">
+      </div>
+    </div>
+
+    <div>
+      <label for="activity" class="label">How active are you?</label>
+      <select id="activity" name="activity" required class="field">
+        {% for key, label in [("sedentary", "Mostly sitting (desk job)"),
+                              ("light", "Lightly active (1-3 days/week)"),
+                              ("moderate", "Moderately active (3-5 days/week)"),
+                              ("active", "Very active (6-7 days/week)")] %}
+          <option value="{{ key }}" {{ "selected" if (stats and stats.activity == key) or (not (stats and stats.activity) and key == "light") }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <span class="label">Pace (if your goal weight is different)</span>
+      {{ segmented("pace_kg_per_week", [(0.25, "Gentle"), (0.5, "Steady"), (0.75, "Fast")],
+                   stats.pace_kg_per_week if stats and stats.pace_kg_per_week else 0.5) }}
+      <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Gentle 0.25 &middot; Steady 0.5 &middot; Fast 0.75 kg per week</p>
+    </div>
+
+    <button class="btn-primary">Calculate my targets</button>
+  </form>
+</section>
+
+<section class="card space-y-4" aria-labelledby="targets-title">
+  <div>
+    <h2 id="targets-title" class="text-lg font-semibold">Your daily targets</h2>
+    <p class="text-sm text-slate-500 dark:text-slate-400">Fine-tune any number. After a few weeks, adjust to match how your weight actually moves.</p>
+  </div>
+  <div id="targets" aria-live="polite">{% include "_goal_targets.html" %}</div>
+  <p class="text-xs text-slate-500 dark:text-slate-400">Estimates only (Mifflin-St Jeor), not medical advice.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,65 @@
+{# The Activity section on the home page. Information only: nothing here changes the calorie ring above. #}
+{% from "_ui.html" import icon %}
+<section id="activity" class="space-y-3" aria-labelledby="activity-title">
+  <h2 id="activity-title" class="flex items-baseline justify-between px-1">
+    <span class="text-lg font-semibold">Activity</span>
+    <span class="text-sm text-slate-500 dark:text-slate-400">
+      {% if activity.items %}{{ activity.burned | kcal }} kcal burned{% else %}nothing logged{% endif %}
+    </span>
+  </h2>
+
+  {% for item in activity.items %}
+    {% set type = ACTIVITY_TYPES[item.kind] %}
+    <article class="card flex items-center justify-between gap-3 !p-4">
+      <div class="min-w-0">
+        <p class="font-medium leading-snug">{{ type.label }}</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">{{ item.minutes }} min</p>
+      </div>
+      <div class="flex shrink-0 items-center gap-0.5">
+        <p class="text-lg font-bold tabular-nums">{{ item.calories | kcal }}<span class="ml-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">kcal burned</span></p>
+        <form hx-post="/activities/{{ item.id }}/delete" hx-target="#activity" hx-swap="outerHTML" hx-confirm="Delete this activity?">
+          <input type="hidden" name="day" value="{{ day }}">
+          <button class="btn-icon -mr-2 h-10 w-10" aria-label="Delete activity: {{ type.label }}, {{ item.minutes }} minutes">{{ icon("trash", "h-[18px] w-[18px]") }}</button>
+        </form>
+      </div>
+    </article>
+  {% endfor %}
+
+  <details class="card !p-4" {{ "open" if error }}>
+    <summary class="flex min-h-11 cursor-pointer items-center gap-2 font-medium text-brand-700 dark:text-brand-400">
+      {{ icon("plus") }} Add activity
+    </summary>
+    <form hx-post="/activities" hx-target="#activity" hx-swap="outerHTML" hx-disabled-elt="find button" class="mt-3 space-y-3">
+      <input type="hidden" name="day" value="{{ day }}">
+      <div>
+        <label for="activity-kind" class="label">Activity</label>
+        <select id="activity-kind" name="kind" class="field">
+          {% for key, type in ACTIVITY_TYPES.items() %}
+            <option value="{{ key }}" {{ "selected" if entered and entered.kind == key }}>{{ type.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="grid grid-cols-2 items-end gap-3">
+        <div>
+          <label for="activity-minutes" class="label">Minutes</label>
+          <input id="activity-minutes" name="minutes" type="number" inputmode="numeric" min="1" max="600" required class="field"
+                 value="{{ entered.minutes if entered else '' }}">
+        </div>
+        <div>
+          <label for="activity-calories" class="label">Calories burned <span class="font-normal text-slate-500 dark:text-slate-400">(optional)</span></label>
+          <input id="activity-calories" name="calories" inputmode="decimal" autocomplete="off" placeholder="auto" class="field"
+                 value="{{ entered.calories if entered else '' }}">
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        {% if activity.weight_kg %}
+          Leave calories blank and I'll estimate from your weight ({{ activity.weight_kg | kg }} kg). It's a rough guide; a watch's number is usually better, so type that if you have it.
+        {% else %}
+          Type the calories burned, or add your weight on the <a href="/progress" class="font-medium text-brand-700 underline dark:text-brand-400">Progress page</a> so I can estimate it.
+        {% endif %}
+      </p>
+      {% if error %}<p role="alert" class="text-sm text-rose-700 dark:text-rose-300">{{ error }}</p>{% endif %}
+      <button class="btn-primary">Save activity</button>
+    </form>
+  </details>
+</section>

@@ -1,0 +1,42 @@
+{# Editable targets. Shown prefilled after "Calculate" and for saved goals. #}
+<form hx-post="/goals/save" hx-target="#goal-error" hx-swap="innerHTML" class="space-y-4">
+  {% if calculated %}
+    <p class="rounded-2xl bg-brand-50 p-3 text-sm font-medium text-brand-800 ring-1 ring-brand-600/10 dark:bg-brand-500/10 dark:text-brand-300">
+      Here's your estimate. Tweak anything, then save.
+    </p>
+  {% endif %}
+  {% if stats and stats.weight_kg %}
+    {# Carry the body stats along so they're prefilled next time. #}
+    {% for key in ["weight_kg", "age", "sex", "activity", "target_weight_kg", "pace_kg_per_week"] %}
+      <input type="hidden" name="{{ key }}" value="{{ stats[key] }}">
+    {% endfor %}
+    <input type="hidden" name="height_cm" value="{{ stats.height_cm | round(1) }}">
+  {% endif %}
+
+  <label class="block rounded-2xl bg-brand-50 p-4 dark:bg-brand-500/10">
+    <span class="text-sm font-medium text-brand-800 dark:text-brand-300">Calories per day</span>
+    <span class="mt-1 flex items-baseline gap-2">
+      <input name="calories" type="number" min="500" max="10000" required inputmode="numeric" aria-label="Calories per day"
+             value="{{ targets.calories if targets else '' }}"
+             class="w-full bg-transparent text-4xl font-bold tabular-nums tracking-tight focus:outline-none">
+      <span class="text-sm font-medium text-slate-500">kcal</span>
+    </span>
+  </label>
+
+  <div class="grid grid-cols-3 gap-3">
+    {% for key, macro in MACROS.items() %}
+      <label class="block rounded-2xl p-3 {{ macro.chip }}">
+        <span class="text-xs font-semibold">{{ macro.label }}</span>
+        <span class="mt-0.5 flex items-baseline gap-1">
+          <input name="{{ key }}" type="number" min="0" required inputmode="numeric" aria-label="{{ macro.label }} in grams"
+                 value="{{ targets[key] if targets else '' }}"
+                 class="w-full bg-transparent text-2xl font-bold tabular-nums focus:outline-none">
+          <span class="text-xs font-medium opacity-70">g</span>
+        </span>
+      </label>
+    {% endfor %}
+  </div>
+
+  <div id="goal-error" aria-live="polite"></div>
+  <button class="btn-primary">Save goals</button>
+</form>

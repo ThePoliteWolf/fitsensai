@@ -1,0 +1,74 @@
+{# Small shared UI pieces: icons and the segmented (pill) radio control. #}
+
+{% macro icon(name, cls="h-5 w-5") %}
+<svg class="{{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  {% if name == "target" %}<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.6"/>
+  {% elif name == "chart" %}<path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M2 20h20"/>
+  {% elif name == "check" %}<path d="m5 12.5 4.5 4.5L19 7"/>
+  {% elif name == "alert" %}<path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/>
+  {% elif name == "trash" %}<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m6 6 1 14h10l1-14"/>
+  {% elif name == "plus" %}<path d="M12 5v14M5 12h14"/>
+  {% elif name == "minus" %}<path d="M5 12h14"/>
+  {% elif name == "chevron" %}<path d="m6 9 6 6 6-6"/>
+  {% elif name == "x" %}<path d="M6 6l12 12M18 6 6 18"/>
+  {% elif name == "back" %}<path d="m15 18-6-6 6-6"/>
+  {% elif name == "sparkle" %}<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4M17 19h4"/>
+  {% elif name == "sun" %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+  {% elif name == "moon" %}<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+  {% elif name == "info" %}<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>
+  {% endif %}
+</svg>
+{% endmacro %}
+
+{# Quick light/dark flip. theme.js wires it up; the sun shows in dark mode, the moon in light mode. #}
+{% macro theme_toggle() %}
+<button type="button" class="btn-icon" data-theme-toggle aria-label="Dark mode" aria-pressed="false">
+  {{ icon("moon", "h-6 w-6 dark:hidden") }}{{ icon("sun", "hidden h-6 w-6 dark:block") }}
+</button>
+{% endmacro %}
+
+{# An on/off setting as a card: a title with a small "i" (shows the text between {% call %}...{% endcall %}) and a toggle.
+   The toggle is a real form button, so it works without JavaScript; the "i" is wired up in app.js. #}
+{% macro switch_card(key, title, on, action) %}
+<section class="card space-y-3" aria-labelledby="{{ key }}-title">
+  <div class="flex items-center justify-between gap-3">
+    <div class="flex items-center">
+      <h2 id="{{ key }}-title" class="text-lg font-semibold">{{ title }}</h2>
+      <button type="button" data-info-toggle aria-expanded="false" aria-controls="{{ key }}-info" aria-label="About {{ title }}"
+              class="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:text-brand-600
+                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500
+                     aria-expanded:bg-brand-50 aria-expanded:text-brand-600 dark:hover:text-brand-300 dark:aria-expanded:bg-brand-500/10 dark:aria-expanded:text-brand-300">
+        {{ icon("info", "h-5 w-5") }}
+      </button>
+    </div>
+    <form method="post" action="{{ action }}" class="flex items-center gap-2">
+      <input type="hidden" name="on" value="{{ '0' if on else '1' }}">
+      <span class="text-sm font-medium text-slate-500 dark:text-slate-400" aria-hidden="true">{{ "On" if on else "Off" }}</span>
+      <button type="submit" role="switch" aria-checked="{{ 'true' if on else 'false' }}" aria-label="{{ title }}"
+              class="group flex h-11 w-14 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+        <span class="flex h-7 w-12 items-center rounded-full bg-slate-300 px-1 transition group-aria-checked:bg-brand-600 dark:bg-slate-600 dark:group-aria-checked:bg-brand-500">
+          <span class="h-5 w-5 rounded-full bg-white shadow transition group-aria-checked:translate-x-5"></span>
+        </span>
+      </button>
+    </form>
+  </div>
+  <div id="{{ key }}-info" hidden class="rounded-2xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-900/60 dark:text-slate-300">{{ caller() }}</div>
+</section>
+{% endmacro %}
+
+{# options: list of (value, label). `selected` is compared as text so 0.5 == "0.5". #}
+{% macro segmented(name, options, selected, extra="") %}
+<div class="grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-slate-200/60 p-1 dark:bg-slate-800" role="radiogroup">
+  {% for value, label in options %}
+    <label class="relative block">
+      <input type="radio" name="{{ name }}" value="{{ value }}" class="peer sr-only" {{ extra }}
+             {{ "checked" if value | string == selected | string }}>
+      <span class="flex min-h-11 cursor-pointer items-center justify-center rounded-xl px-2 text-center text-sm font-medium text-slate-600 transition
+                   peer-checked:bg-white peer-checked:text-brand-700 peer-checked:shadow-sm
+                   peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500
+                   dark:text-slate-300 dark:peer-checked:bg-slate-600 dark:peer-checked:text-white">{{ label }}</span>
+    </label>
+  {% endfor %}
+</div>
+{% endmacro %}

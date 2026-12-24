@@ -1,0 +1,71 @@
+from datetime import datetime
+from pathlib import Path
+
+from fastapi.templating import Jinja2Templates
+
+from app.activities import ACTIVITY_TYPES
+from app.meal_slots import SLOTS
+from app.progress import describe_weekly
+from app.timeutil import to_local
+
+BASE_DIR = Path(__file__).parent
+
+# One place for macro colours/labels so the ring, tiles, chips and review sheet always agree.
+MACROS = {
+    "protein_g": {
+        "label": "Protein", "short": "P",
+        "chip": "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300",
+        "bar": "bg-sky-500",
+    },
+    "carbs_g": {
+        "label": "Carbs", "short": "C",
+        "chip": "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
+        "bar": "bg-amber-500",
+    },
+    "fat_g": {
+        "label": "Fat", "short": "F",
+        "chip": "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
+        "bar": "bg-rose-500",
+    },
+}
+
+
+def num(value: float, decimals: int = 1) -> str:
+    """12.0 -> '12', 12.345 -> '12.3', 120 -> '120'. Keeps the UI free of trailing zeros."""
+    text = f"{value:.{decimals}f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def kcal(value: float) -> str:
+    """1234.6 -> '1,235'."""
+    return f"{round(value):,}"
+
+
+def kg(value: float) -> str:
+    """Body weights always show one decimal, so a list reads 80.2, 81.0, 79.8 and not 80.2, 81, 79.8."""
+    return f"{value:.1f}"
+
+
+def percent(value: float, target: float) -> int:
+    return 0 if not target else min(100, round(value / target * 100))
+
+
+def clock(moment: datetime, timezone: str) -> str:
+    """Time of day in the user's timezone, e.g. '8:42 am'."""
+    return to_local(moment, timezone).strftime("%I:%M %p").lstrip("0").lower()
+
+
+def asset(path: str) -> str:
+    """URL of a file in /static that changes whenever the file does (`/static/app.css?v=1765880000000000000`).
+
+    Static files are served without a Cache-Control header, so browsers guess how long to keep them, sometimes
+    for days. A new page asking for an old cached app.css (which lacks the new `--brand-*` colours) renders as an
+    invisible mess. A different URL for a changed file means the browser can never reuse a stale copy.
+    """
+    return f"/static/{path}?v={(BASE_DIR / 'static' / path).stat().st_mtime_ns}"
+
+
+templates = Jinja2Templates(directory=BASE_DIR / "templates")
+templates.env.filters.update(num=num, kcal=kcal, kg=kg, clock=clock, weekly_change=describe_weekly)
+templates.env.globals.update(
+    percent=percent, MACROS=MACROS, ACTIVITY_TYPES=ACTIVITY_TYPES, MEAL_SLOTS=SLOTS, asset=asset)

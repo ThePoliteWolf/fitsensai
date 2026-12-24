@@ -1,0 +1,16 @@
+{# The reaction banner shown straight after "Add to log". Praise is green, a roast is amber. #}
+{% from "_ui.html" import icon %}
+{% if reaction %}
+  {% set praise = reaction.mood == "praise" %}
+  <div role="status" data-reaction
+       class="card flex items-start gap-3 !p-4 {{ 'bg-emerald-50 ring-emerald-600/20 dark:bg-emerald-500/10' if praise else 'bg-amber-50 ring-amber-600/25 dark:bg-amber-500/10' }}">
+    <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full {{ 'bg-emerald-600' if praise else 'bg-amber-500' }} text-white" aria-hidden="true">
+      {{ icon(reaction.icon, "h-5 w-5") }}
+    </span>
+    <div class="min-w-0 flex-1">
+      <p class="font-semibold {{ 'text-emerald-800 dark:text-emerald-300' if praise else 'text-amber-900 dark:text-amber-200' }}">{{ reaction.title }}</p>
+      <p class="mt-0.5 text-sm leading-snug text-slate-700 dark:text-slate-200">{{ reaction.text }}</p>
+    </div>
+    <button type="button" data-dismiss-reaction class="btn-icon -mr-2 -mt-1 h-10 w-10" aria-label="Dismiss">{{ icon("x", "h-4 w-4") }}</button>
+  </div>
+{% endif %}

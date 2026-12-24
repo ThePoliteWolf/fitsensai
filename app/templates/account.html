@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, switch_card %}
+{% block title %}Account · SwasthyaAI{% endblock %}
+{% block content %}
+<header class="flex items-center gap-1">
+  <a href="/" class="btn-icon -ml-3" aria-label="Back to today">{{ icon("back", "h-6 w-6") }}</a>
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-widest text-brand-700 dark:text-brand-400">SwasthyaAI</p>
+    <h1 class="text-3xl font-bold tracking-tight">Account</h1>
+  </div>
+</header>
+
+<section class="card space-y-4" aria-label="Your account">
+  <div class="flex items-center gap-4">
+    <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-600 text-2xl font-semibold text-white" aria-hidden="true">{{ user.initial }}</span>
+    <div class="min-w-0">
+      <p class="truncate text-lg font-semibold">{{ user.name or user.email }}</p>
+      <p class="truncate text-sm text-slate-500 dark:text-slate-400">{{ user.email }}</p>
+    </div>
+  </div>
+  <form method="post" action="/logout"><button class="btn-secondary w-full">Log out</button></form>
+</section>
+
+<section class="card space-y-3" aria-labelledby="look-title">
+  <h2 id="look-title" class="text-lg font-semibold">Appearance</h2>
+  <p class="text-sm text-slate-600 dark:text-slate-300">Light, dark, or follow your device. Saved on this device only.</p>
+  <div class="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/60 p-1 dark:bg-slate-800" role="group" aria-labelledby="look-title">
+    {% for value, label in [("system", "Device"), ("light", "Light"), ("dark", "Dark")] %}
+      <button type="button" data-theme-set="{{ value }}" aria-pressed="false"
+              class="flex min-h-11 items-center justify-center rounded-xl px-2 text-sm font-medium text-slate-600 transition
+                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500
+                     aria-pressed:bg-white aria-pressed:text-brand-700 aria-pressed:shadow-sm
+                     dark:text-slate-300 dark:aria-pressed:bg-slate-600 dark:aria-pressed:text-white">{{ label }}</button>
+    {% endfor %}
+  </div>
+</section>
+
+{% call switch_card("carryover", "Carry-over", carryover, "/account/carryover") %}
+  Go over your calories one day and today's target is a little lighter, by up to {{ max_carryover_percent }}% of
+  your goal, to balance it out. It only applies to today, never stacks up from one day to the next, never goes below
+  a safe minimum, and protein is never reduced. Your progress verdict still judges you against your normal goal.
+{% endcall %}
+
+{% call switch_card("roast", "Roast mode", roast, "/account/roast") %}
+  After a high-calorie meal with little protein, or one that turns the ring red, I'll scold you a little.
+  Protein-rich meals always get praise.
+{% endcall %}
+
+<section class="card space-y-3" aria-labelledby="export-title">
+  <h2 id="export-title" class="text-lg font-semibold">Download my data</h2>
+  <p class="text-sm text-slate-600 dark:text-slate-300">
+    Spreadsheet files (CSV) you can open in Excel or Google Sheets: a backup, or something to share with your dietitian.
+    Only your own data.
+  </p>
+  <ul class="space-y-2">
+    {% for kind, export in exports.items() %}
+      <li class="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 p-3 dark:bg-slate-900/60">
+        <div class="min-w-0">
+          <p class="font-medium">{{ export.label }}</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">{{ export.blurb }}</p>
+        </div>
+        <a href="/account/export/{{ kind }}.csv" download class="btn-secondary shrink-0 !w-auto px-4" aria-label="Download {{ export.label }}">Download</a>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="card space-y-3 !ring-rose-500/30" aria-labelledby="danger-title">
+  <h2 id="danger-title" class="text-lg font-semibold text-rose-700 dark:text-rose-400">Delete my account</h2>
+  <p class="text-sm text-slate-600 dark:text-slate-300">
+    This permanently deletes your account, every meal you logged, your goals, saved foods, weigh-ins,
+    exercise and settings. It can't be undone.
+  </p>
+  <form method="post" action="/account/delete" class="space-y-3">
+    <label for="confirm" class="label">Type <strong>{{ confirm_word }}</strong> to confirm</label>
+    <input id="confirm" name="confirm" autocomplete="off" autocapitalize="characters" required class="field">
+    {% if error %}<p role="alert" class="text-sm text-rose-700 dark:text-rose-300">{{ error }}</p>{% endif %}
+    <button class="btn w-full bg-rose-600 text-white hover:bg-rose-700">Delete everything</button>
+  </form>
+</section>
+{% endblock %}

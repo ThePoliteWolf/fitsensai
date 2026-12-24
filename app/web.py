@@ -1,0 +1,173 @@
+import json
+from datetime import date, timedelta
+
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from sqlalchemy.orm import Session
+
+from app import activities, carryover, meal_slots, reactions, services
+from app.config import Settings
+from app.deps import current_user, get_ai_limiter, get_ask_llm, get_db, get_settings
+from app.forms import items_from_form, stats_from_form, targets_from_form
+from app.models import User
+from app.parser import MEAL_TEXT_LIMIT, AskLLM, ParseError, parse_meal
+from app.ratelimit import RateLimiter
+from app.targets import calculate_targets
+from app.templating import templates
+
+router = APIRouter(dependencies=[Depends(current_user)])
+USUAL_CHIPS = 6
+
+
+def _home_url(day: date) -> str:
+    return f"/?day={day.isoformat()}"
+
+
+def _day_title(day: date, today: date) -> str:
+    if day == today:
+        return "Today"
+    if day == today - timedelta(days=1):
+        return "Yesterday"
+    return day.strftime("%a, %d %b")
+
+
+def _parse_problem(request: Request, message: str) -> Response:
+    """Show a parse problem beside the text box (the review sheet stays closed)."""
+    response = templates.TemplateResponse(request, "_message.html", {"message": message})
+    response.headers["HX-Retarget"] = "#parse-error"
+    response.headers["HX-Reswap"] = "innerHTML"
+    return response
+
+
+@router.get("/", response_class=HTMLResponse)
+def home(
+    request: Request,
+    day: date | None = None,
+    saved: str = "",
+    user: User = Depends(current_user),
+    session: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    today = settings.today()
+    day = min(day or today, today)  # no logging into the future
+    owner = user.owner
+    meals = services.meals_for_day(session, owner, day)
+    goal = services.get_goal(session, owner)
+    # Carry-over is a "what can I eat today" idea, so it only applies to today. Browsing an older day is just a record
+    # of it against the normal goal (the Progress chart still marks which past days had a lighter target).
+    carry = carryover.carryover_for_day(session, owner, goal, day) if day == today else 0
+    calorie_target = goal.calories - carry if goal else None
+    reaction = None
+    if saved.isdigit():  # set by the redirect straight after "Add to log"
+        roast = reactions.roast_enabled(session, owner)
+        reaction = reactions.reaction_for_saved_meal(meals, int(saved), goal, roast, calorie_target)
+    context = {
+        "user": user,
+        "day": day,
+        "today": today,
+        "title": _day_title(day, today),
+        "meals": meals,
+        "goal": goal,
+        "carry": carry,  # kcal taken off today's target because of yesterday
+        "calorie_target": calorie_target,  # what the ring counts down from (the goal, less the carry-over)
+        "reaction": reaction,
+        "totals": services.totals_for(meals),
+        # 7-day strip that always contains the selected day.
+        "week": services.calories_by_day(session, owner, end=min(today, day + timedelta(days=3))),
+        "usuals": services.recent_saved_foods(session, owner, USUAL_CHIPS),
+        "meal_text_limit": MEAL_TEXT_LIMIT,
+        "activity": activities.day_summary(session, owner, day),
+        "tz": settings.timezone,
+    }
+    return templates.TemplateResponse(request, "home.html", context)
+
+
+@router.post("/parse", response_class=HTMLResponse)
+def parse(
+    request: Request,
+    text: str = Form(""),
+    day: date = Form(),
+    user: User = Depends(current_user),
+    session: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    ask_llm: AskLLM = Depends(get_ask_llm),
+    limiter: RateLimiter = Depends(get_ai_limiter),
+):
+    text = text.strip()
+    if not text:
+        return _parse_problem(request, "Type what you ate first.")
+    if len(text) > MEAL_TEXT_LIMIT:
+        return _parse_problem(request, f"Meal descriptions can be up to {MEAL_TEXT_LIMIT:,} characters.")
+    wait = limiter.try_acquire(user.owner)  # each AI lookup uses the shared free quota
+    if wait:
+        minutes = -(-wait // 60)
+        return _parse_problem(
+            request,
+            f"You've used your {settings.ai_lookups_per_hour} food lookups for this hour. "
+            f"Try again in about {minutes} minute{'s' if minutes != 1 else ''}.",
+        )
+    saved = services.list_saved_foods(session, user.owner)
+    try:
+        items = parse_meal(text, ask_llm, [(f.name, f.unit) for f in saved])
+    except ParseError as exc:
+        return _parse_problem(request, str(exc))
+    if not items:
+        return _parse_problem(request, "I couldn't find any food in that. Try again?")
+    items = services.apply_saved_foods(items, saved)
+    # Guess the meal from the time of day, but only for today: a meal logged for an older day shouldn't be mislabelled.
+    slot = meal_slots.suggest_slot(settings.now().hour) if day == settings.today() else None
+    return templates.TemplateResponse(
+        request, "_preview.html", {"items": items, "raw_text": text, "day": day, "slot": slot})
+
+
+@router.post("/meals")
+async def add_meal(request: Request, user: User = Depends(current_user), session: Session = Depends(get_db)):
+    form = await request.form()
+    try:
+        day = date.fromisoformat(str(form.get("day", "")))
+        items, remember = items_from_form(form)
+        slot = meal_slots.parse_slot(str(form.get("slot", "")))
+    except ValueError as exc:
+        # The preview form targets #save-error, so the problem shows under the
+        # table without throwing away the user's edits.
+        return templates.TemplateResponse(request, "_message.html", {"message": f"Can't save: {exc}"})
+    meal = services.save_meal(session, user.owner, day, str(form.get("raw_text", "")), items, remember, slot)
+    # Tell the browser the save really worked: it clears the saved draft, then moves on (and reacts to the meal).
+    saved_event = json.dumps({"mealSaved": {"url": f"{_home_url(day)}&saved={meal.id}"}})
+    return Response(status_code=204, headers={"HX-Trigger": saved_event})
+
+
+@router.post("/meals/{meal_id}/delete")
+def remove_meal(meal_id: int, day: date = Form(), user: User = Depends(current_user), session: Session = Depends(get_db)):
+    services.delete_meal(session, user.owner, meal_id)
+    return RedirectResponse(_home_url(day), status_code=303)
+
+
+@router.get("/goals", response_class=HTMLResponse)
+def goals_page(request: Request, user: User = Depends(current_user), session: Session = Depends(get_db)):
+    goal = services.get_goal(session, user.owner)
+    return templates.TemplateResponse(request, "goals.html", {"goal": goal, "targets": goal, "stats": goal})
+
+
+@router.post("/goals/calculate", response_class=HTMLResponse)
+async def goals_calculate(request: Request):
+    form = await request.form()
+    try:
+        stats = stats_from_form(form)
+    except ValueError as exc:
+        return templates.TemplateResponse(request, "_message.html", {"message": f"Check your details: {exc}"})
+    targets = calculate_targets(stats)
+    return templates.TemplateResponse(
+        request, "_goal_targets.html", {"targets": targets, "stats": stats, "calculated": True})
+
+
+@router.post("/goals/save", response_class=HTMLResponse)
+async def goals_save(request: Request, user: User = Depends(current_user), session: Session = Depends(get_db)):
+    form = await request.form()
+    try:
+        targets = targets_from_form(form)
+        stats = stats_from_form(form) if form.get("weight_kg") else None
+    except ValueError as exc:
+        return templates.TemplateResponse(request, "_message.html", {"message": f"Can't save: {exc}"})
+    services.save_goal(session, user.owner, targets, stats)
+    return Response(status_code=204, headers={"HX-Redirect": "/"})

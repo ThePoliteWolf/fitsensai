@@ -1,0 +1,61 @@
+{# The hero: a calorie ring (what's LEFT matters more than what's eaten) plus macro tiles. #}
+{% set circumference = 326.7 %}
+{% set has_goal = goal is not none %}
+{# `calorie_target` is the goal's calories less any carry-over from yesterday (see app/carryover.py). #}
+{% set over = has_goal and totals.calories > calorie_target %}
+{% set progress = percent(totals.calories, calorie_target) if has_goal else 0 %}
+
+<section class="card" aria-label="Daily summary">
+  <div class="relative mx-auto h-44 w-44">
+    <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90" aria-hidden="true">
+      <circle cx="60" cy="60" r="52" fill="none" stroke-width="10" class="stroke-slate-100 dark:stroke-slate-700"/>
+      <circle cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-linecap="round"
+              class="ring-progress {{ 'stroke-rose-500' if over else 'stroke-brand-500' }}"
+              stroke-dasharray="{{ circumference }}"
+              stroke-dashoffset="{{ circumference * (1 - progress / 100) }}"/>
+    </svg>
+    <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+      {% if has_goal %}
+        <span class="text-4xl font-bold tabular-nums tracking-tight {{ 'text-rose-600 dark:text-rose-400' if over }}">
+          {{ ((totals.calories - calorie_target) if over else (calorie_target - totals.calories)) | kcal }}
+        </span>
+        <span class="text-sm font-medium text-slate-500 dark:text-slate-400">kcal {{ 'over' if over else 'left' }}</span>
+        <span class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">of {{ calorie_target | kcal }}</span>
+      {% else %}
+        <span class="text-4xl font-bold tabular-nums tracking-tight">{{ totals.calories | kcal }}</span>
+        <span class="text-sm font-medium text-slate-500 dark:text-slate-400">kcal eaten</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if carry %}
+    <p data-carryover class="mt-3 rounded-2xl bg-brand-50 px-3 py-2 text-center text-sm text-brand-800 ring-1 ring-brand-600/10 dark:bg-brand-500/10 dark:text-brand-200">
+      Target is {{ carry | kcal }} lighter today to balance yesterday ({{ goal.calories | kcal }} &minus; {{ carry | kcal }}).
+    </p>
+  {% endif %}
+
+  <dl class="mt-5 grid grid-cols-3 gap-3">
+    {% for key, macro in MACROS.items() %}
+      {% set eaten = totals[key] %}
+      {% set target = goal[key] if has_goal else 0 %}
+      <div>
+        <dt class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ macro.label }}</dt>
+        <dd class="mt-0.5 text-lg font-bold tabular-nums leading-tight">
+          {{ eaten | num(0) }}<span class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ (" / " ~ target ~ " g") if has_goal else " g" }}</span>
+        </dd>
+        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700"
+             role="progressbar" aria-label="{{ macro.label }}" aria-valuemin="0" aria-valuemax="100"
+             aria-valuenow="{{ percent(eaten, target) }}">
+          <div class="h-full rounded-full {{ macro.bar }} transition-all duration-700" style="width: {{ percent(eaten, target) if has_goal else (100 if eaten else 0) }}%"></div>
+        </div>
+      </div>
+    {% endfor %}
+  </dl>
+
+  {% if not has_goal %}
+    <p class="mt-4 text-center text-sm">
+      <a href="/goals" class="font-medium text-brand-700 underline decoration-brand-300 underline-offset-4 dark:text-brand-400">Set your daily goals</a>
+      to see what's left.
+    </p>
+  {% endif %}
+</section>

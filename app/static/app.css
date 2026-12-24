@@ -1,0 +1,50 @@
+/* Things Tailwind's utility classes can't express: keyframes, pseudo-elements, UA overrides, the palette. */
+
+/* THE brand colour. Every `brand-*` class in the templates reads these (see tailwind.config in base.html), so
+   changing this one block re-themes the whole site. These are Tailwind's violet shades as "R G B" triples.
+   (Success green, over-budget amber/rose and the macro colours are separate on purpose: they carry meaning.)
+   Other palettes to try: indigo 238 242 255 / 224 231 255 / 199 210 254 / 165 180 252 / 129 140 248 / 99 102 241 /
+   79 70 229 / 67 56 202 / 55 48 163 / 49 46 129 / 30 27 75. */
+:root {
+  --brand-50: 245 243 255;
+  --brand-100: 237 233 254;
+  --brand-200: 221 214 254;
+  --brand-300: 196 181 253;
+  --brand-400: 167 139 250;
+  --brand-500: 139 92 246;
+  --brand-600: 124 58 237;
+  --brand-700: 109 40 217;
+  --brand-800: 91 33 182;
+  --brand-900: 76 29 149;
+  --brand-950: 46 16 101;
+  color-scheme: light;  /* native scrollbars and form controls follow the theme */
+}
+html.dark { color-scheme: dark; }
+
+/* Tailwind's display utilities (grid, flex...) beat the browser's built-in [hidden] rule. Restore it. */
+[hidden] { display: none !important; }
+
+/* Calorie ring fills up from empty when the page loads. */
+.ring-progress {
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: ring-in 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes ring-in { from { stroke-dashoffset: 327; } }
+
+/* Review sheet slides up (bottom sheet on phones, centred card on larger screens). */
+dialog[open] { animation: sheet-in 0.22s ease-out; }
+dialog::backdrop { animation: fade-in 0.2s ease-out; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(24px); } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* We draw our own chevrons. */
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+
+/* Fresh content fades in after an htmx swap. */
+.htmx-added { opacity: 0; }
+.htmx-settling { opacity: 1; transition: opacity 0.2s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}
