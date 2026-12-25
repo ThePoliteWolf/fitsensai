@@ -50,8 +50,15 @@
   <form id="composer" hx-post="/parse" hx-target="#review-body" hx-swap="innerHTML" hx-disabled-elt="find [data-send], find #record-meal" hx-sync="this:drop" class="group space-y-3">
     <input type="hidden" name="day" value="{{ day }}">
     <label for="text" class="block text-base font-semibold">What did you eat?</label>
+    {# lang= on each name lets screen readers pronounce it (WCAG 3.1.2). The list matches scripts/check_languages.py. #}
+    <p id="text-languages" class="text-sm text-slate-600 dark:text-slate-300">
+      Type or say it in English or your own language: <span lang="hi">हिंदी</span>, <span lang="bn">বাংলা</span>,
+      <span lang="ta">தமிழ்</span>, <span lang="te">తెలుగు</span>, <span lang="kn">ಕನ್ನಡ</span>, <span lang="ml">മലയാളം</span>,
+      <span lang="mr">मराठी</span>, <span lang="gu">ગુજરાતી</span>, <span lang="pa">ਪੰਜਾਬੀ</span> or <span lang="or">ଓଡ଼ିଆ</span>.
+    </p>
     <div id="meal-field" class="rounded-2xl border border-slate-200 bg-white shadow-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/30 data-[recording]:border-rose-400 dark:border-slate-600 dark:bg-slate-900 dark:data-[recording]:border-rose-500">
       <textarea id="text" name="text" rows="2" maxlength="{{ meal_text_limit }}" required data-draft enterkeyhint="send"
+                aria-describedby="text-languages"
                 placeholder="e.g. 2 roti, dal tadka and a glass of chaas"
                 class="block w-full resize-none rounded-t-2xl bg-transparent px-3 py-2.5 text-base placeholder:text-slate-500 focus:outline-none dark:placeholder:text-slate-400"></textarea>
       <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-2 pb-2">

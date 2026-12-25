@@ -6,8 +6,9 @@ from app import llm
 from app.config import Settings
 from app.main import create_app
 from app.parser import MEAL_TEXT_LIMIT, ParseError
+from scripts.check_languages import SAMPLE_MEALS, describe
 from tests.conftest import sign_in
-from tests.helpers import EGG_JSON, HTMX, item_form
+from tests.helpers import EGG_JSON, HTMX, fake_llm, item_form
 
 
 def sarvam_reply(content=EGG_JSON, finish_reason="stop"):
@@ -138,3 +139,24 @@ def test_gemini_selection_still_works(monkeypatch):
     settings = Settings(llm_provider="gemini", gemini_api_key="test-gemini-key", _env_file=None)
     assert llm.make_meal_asker(settings)("system", "2 eggs") == EGG_JSON
     assert calls[0][0] == llm.GEMINI_URL.format(model=settings.gemini_model)
+
+
+# --- Indian languages (live check: python -m scripts.check_languages) ---
+
+@pytest.mark.parametrize("language, meal", SAMPLE_MEALS.items())
+def test_a_meal_in_each_checked_language_reaches_sarvam_unchanged(monkeypatch, sarvam_settings, language, meal):
+    calls = mock_post(monkeypatch, httpx.Response(200, json=sarvam_reply()))
+    with TestClient(create_app(sarvam_settings), follow_redirects=False) as browser:
+        sign_in(browser)
+        assert browser.post("/parse", data={"text": meal, "day": "2026-01-05"}, headers=HTMX).status_code == 200
+    system, user = calls[0][2]["messages"]
+    assert user["content"] == meal
+    assert language in system["content"]  # the prompt names it, so the model expects it
+
+
+def test_the_language_check_reports_a_failed_language_and_carries_on():
+    def broken(system_prompt, text):
+        raise ParseError("Sarvam returned an error. Try again.")
+
+    assert describe("anything", broken) == (False, "FAILED: Sarvam returned an error. Try again.")
+    assert describe("2 eggs", fake_llm) == (True, "2 piece Boiled egg (155 kcal)")

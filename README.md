@@ -4,7 +4,7 @@
 
 **[Open the live FitSensAI app](https://fitsensai.onrender.com/)**
 
-FitSensAI helps you track meals, activity and progress toward your nutrition goals. Describe an Indian meal in English, Hindi or Hinglish, using familiar portions like a roti, a katori or a glass.
+FitSensAI helps you track meals, activity and progress toward your nutrition goals. Describe an Indian meal in English or your own language, typed or spoken, using familiar portions like a roti, a katori or a glass.
 
 For example, enter **“2 roti, 1 katori dal tadka and a glass of lassi.”** FitSensAI estimates calories, protein, carbs and fat for each item. Adjust the portions or numbers, then choose **Add to log** to update your daily totals. Select **Remember my numbers** to reuse your estimate the next time you log that food.
 
@@ -18,6 +18,24 @@ With Sarvam configured, use **Record meal** to dictate a meal. **Stop & review**
 - **Progress.** Record weigh-ins, view your weight trend and see 14 days of calorie intake. After you log at least three of the last seven completed days, the Progress page compares your average intake with your target.
 
 Each account has its own log, goals and saved foods. In **Account**, you can change the theme, turn off Hinglish meal reactions or delete your data.
+
+## Languages
+
+Log meals in English or any of these 10 Indian languages, in their own script, in English letters, or mixed with English:
+
+**Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia.**
+
+- **Speaking:** Saaras v4 detects the language by itself, so there is no language picker.
+- **Typing:** Sarvam 105B reads the meal in any of these languages. It always returns English dish names (“Sambar”, “Machher jhol”), so a food you saved once matches whichever language you log it in next time.
+- **These ten are also the Indian languages Bulbul speaks**, so spoken replies can use the same list.
+
+To check all ten against the live Sarvam API with one sample meal each (10 small requests, a few paise), run:
+
+```bash
+uv run python -m scripts.check_languages
+```
+
+It prints what FitSensAI would log for each language, for example *“மூன்று இட்லி, ஒரு கிண்ணம் சாம்பார்…”* (Tamil) → idli, sambar and coconut chutney with their macros.
 
 ## Run locally
 
