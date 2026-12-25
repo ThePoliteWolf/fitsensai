@@ -1,10 +1,10 @@
-# SwasthyaAI
+# FitSensAI
 
 **Your Personal Health Companion.**
 
-SwasthyaAI helps you track meals, activity and progress toward your nutrition goals. Describe an Indian meal in English, Hindi or Hinglish, using familiar portions like a roti, a katori or a glass.
+FitSensAI helps you track meals, activity and progress toward your nutrition goals. Describe an Indian meal in English, Hindi or Hinglish, using familiar portions like a roti, a katori or a glass.
 
-For example, enter **“2 roti, 1 katori dal tadka and a glass of lassi.”** SwasthyaAI estimates calories, protein, carbs and fat for each item. Adjust the portions or numbers, then choose **Add to log** to update your daily totals. Select **Remember my numbers** to reuse your estimate the next time you log that food.
+For example, enter **“2 roti, 1 katori dal tadka and a glass of lassi.”** FitSensAI estimates calories, protein, carbs and fat for each item. Adjust the portions or numbers, then choose **Add to log** to update your daily totals. Select **Remember my numbers** to reuse your estimate the next time you log that food.
 
 ## What you can track
 

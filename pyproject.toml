@@ -1,5 +1,5 @@
 [project]
-name = "swasthya-ai"
+name = "fitsensai"
 version = "0.1.0"
 description = "Log what you ate in plain English, get macros. Built for Indian food."
 requires-python = ">=3.12"

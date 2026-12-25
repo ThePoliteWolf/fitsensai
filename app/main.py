@@ -46,7 +46,7 @@ def create_app(
 
     keep_awake_url = settings.keep_awake_url
     lifespan = keep_awake_lifespan(keep_awake_url, settings.keep_awake_minutes * 60) if keep_awake_url else None
-    app = FastAPI(title="SwasthyaAI", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app = FastAPI(title="FitSensAI", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.settings = settings
     app.state.session_factory = make_session_factory(engine)
     with app.state.session_factory() as session:
