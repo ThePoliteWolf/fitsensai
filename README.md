@@ -6,7 +6,7 @@ FitSensAI helps you track meals, activity and progress toward your nutrition goa
 
 For example, enter **“2 roti, 1 katori dal tadka and a glass of lassi.”** FitSensAI estimates calories, protein, carbs and fat for each item. Adjust the portions or numbers, then choose **Add to log** to update your daily totals. Select **Remember my numbers** to reuse your estimate the next time you log that food.
 
-With Sarvam configured, use **Record meal** to dictate a meal. Stop the recording and review the editable Saaras transcript before requesting macro estimates. Your browser needs microphone access on HTTPS or localhost.
+With Sarvam configured, use **Record meal** to dictate a meal. **Stop & review** opens the macro estimates and the Saaras transcript. Choose **Edit description** to correct the text and get new estimates, or **Add to log** to save. Your browser needs microphone access on HTTPS or localhost.
 
 ## What you can track
 

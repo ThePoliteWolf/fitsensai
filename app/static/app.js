@@ -70,7 +70,13 @@ document.addEventListener('htmx:afterSwap', function (event) {
 
 document.addEventListener('click', function (event) {
   const dialog = $('#review');
-  if (event.target === dialog || event.target.closest('[data-close]')) dialog.close();  // backdrop or Cancel/X
+  if (!dialog?.open) return;
+  if (event.target.closest('[data-edit-description]')) {
+    dialog.close();
+    $('[data-draft]').focus();
+  } else if (event.target === dialog || event.target.closest('[data-close]')) {
+    dialog.close();  // backdrop or Cancel/X
+  }
 });
 
 // Quantity changed: scale grams and macros by the same ratio.
@@ -218,30 +224,67 @@ document.addEventListener('click', function (event) {
 });
 
 
+// --- 8. Voice input --------------------------------------------------------
 const recordButton = $('#record-meal');
 if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) {
+  const mealField = $('#meal-field');
   const recordStatus = $('#record-status');
   const recordLabel = $('#record-label');
+  const recordTimer = $('#record-timer');
+  const micIcon = $('#record-mic');
+  const stopIcon = $('#record-stop');
   const textField = $('#text');
+  const macroButton = $('[data-send]', recordButton.form);
+  const maxRecordingSeconds = 30;
   let recorder;
   let stream;
   let stopTimer;
+  let clockTimer;
+  let voiceBusy = false;
+
+  const setVoiceBusy = (busy) => {
+    voiceBusy = busy;
+    macroButton.disabled = busy;
+  };
+
+  // Covers pressing Enter in the meal field as well as clicking the macro button.
+  recordButton.form.addEventListener('submit', (event) => {
+    if (!voiceBusy) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, { capture: true });
+
+  const showRecordingControls = (recording) => {
+    mealField.toggleAttribute('data-recording', recording);
+    recordButton.toggleAttribute('data-recording', recording);
+    micIcon.hidden = recording;
+    stopIcon.hidden = !recording;
+    recordTimer.hidden = !recording;
+    recordLabel.textContent = recording ? 'Stop & review' : 'Record meal';
+  };
 
   const releaseMicrophone = () => {
     clearTimeout(stopTimer);
+    clearInterval(clockTimer);
     if (stream) stream.getTracks().forEach((track) => track.stop());
     stream = undefined;
     recorder = undefined;
-    recordButton.setAttribute('aria-pressed', 'false');
-    recordLabel.textContent = 'Record meal';
+    showRecordingControls(false);
   };
 
+  const finishVoiceInput = () => {
+    setVoiceBusy(false);
+    recordButton.disabled = false;
+  };
+
+  recordButton.disabled = false;
   recordButton.addEventListener('click', async () => {
     if (recorder?.state === 'recording') {
       recordButton.disabled = true;
       recorder.stop();
       return;
     }
+    setVoiceBusy(true);
     recordButton.disabled = true;
     recordStatus.textContent = 'Waiting for microphone access…';
     try {
@@ -257,7 +300,7 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
       recorder.addEventListener('error', () => {
         recordingFailed = true;
         releaseMicrophone();
-        recordButton.disabled = false;
+        finishVoiceInput();
         recordStatus.textContent = 'Recording failed. Check your microphone and try again.';
       }, { once: true });
       recorder.addEventListener('stop', async () => {
@@ -266,7 +309,7 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
         releaseMicrophone();
         if (!blob.size) {
           recordStatus.textContent = 'No audio was recorded. Try again.';
-          recordButton.disabled = false;
+          finishVoiceInput();
           return;
         }
         recordButton.disabled = true;
@@ -281,34 +324,43 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
           if (!response.ok || typeof result.transcript !== 'string') {
             throw new Error(result.error || result.detail || 'Transcription failed. Try recording again.');
           }
-          const description = [textField.value.trim(), result.transcript.trim()].filter(Boolean).join(' ');
+          const transcript = result.transcript.trim();
+          if (!transcript) throw new Error('I couldn’t hear any words. Try recording again.');
+          const description = [textField.value.trim(), transcript].filter(Boolean).join(' ');
           if (description.length > textField.maxLength) {
             throw new Error('Shorten your meal description before adding another recording.');
           }
           textField.value = description;
           textField.dispatchEvent(new Event('input', { bubbles: true }));
-          textField.focus();
-          recordStatus.textContent = 'Transcript ready. Edit it, then work out the macros.';
+          recordStatus.textContent = '';
         } catch (error) {
           recordStatus.textContent = error.message || 'Could not transcribe. Try again.';
+          return;
         } finally {
-          recordButton.disabled = false;
+          finishVoiceInput();
         }
+        textField.form.requestSubmit(macroButton);
       }, { once: true });
       recorder.start();
       recordButton.disabled = false;
-      recordButton.setAttribute('aria-pressed', 'true');
-      recordLabel.textContent = 'Stop recording';
-      recordStatus.textContent = 'Listening… recording stops after 30 seconds.';
+      showRecordingControls(true);
+      recordStatus.textContent = 'Listening…';
+      const startedAt = performance.now();
+      const updateClock = () => {
+        const elapsed = Math.min(maxRecordingSeconds, Math.floor((performance.now() - startedAt) / 1000));
+        recordTimer.textContent = `00:${String(elapsed).padStart(2, '0')} / 00:${maxRecordingSeconds}`;
+      };
+      updateClock();
+      clockTimer = setInterval(updateClock, 250);
       stopTimer = setTimeout(() => {
         if (recorder?.state === 'recording') {
           recordButton.disabled = true;
           recorder.stop();
         }
-      }, 30000);
+      }, maxRecordingSeconds * 1000);
     } catch (error) {
       releaseMicrophone();
-      recordButton.disabled = false;
+      finishVoiceInput();
       recordStatus.textContent = error.name === 'NotAllowedError'
         ? 'Allow microphone access in your browser, then try again.'
         : 'Could not start the microphone. Check browser permissions and try again.';
