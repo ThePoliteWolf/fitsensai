@@ -34,6 +34,12 @@ def get_ai_limiter(request: Request) -> RateLimiter:
     return request.app.state.ai_limiter
 
 
+def session_user(request: Request, session: Session) -> User | None:
+    """Whoever this browser's session cookie names, without any checks. Use `current_user` to protect a page."""
+    user_id = request.session.get("user_id")
+    return users.get_user(session, user_id) if isinstance(user_id, int) else None
+
+
 def current_user(
     request: Request,
     session: Session = Depends(get_db),
@@ -41,14 +47,20 @@ def current_user(
 ) -> User:
     """The signed-in person, or a redirect to the login page.
 
-    Checked on every request, not just at login: if the guest list is switched on later,
-    people who aren't on it are locked out straight away, and deleted accounts stop working.
+    Checked on every request, not just at login: if the invite list (ALLOWED_EMAILS) is switched on later,
+    people who aren't on it are locked out straight away, deleted accounts stop working,
+    and a guest whose time is up is deleted the moment they come back.
     """
-    user_id = request.session.get("user_id")
-    user = users.get_user(session, user_id) if isinstance(user_id, int) else None
-    if user is not None and users.is_allowed(settings, user.email):
+    user = session_user(request, session)
+    notice = None
+    if user is not None and users.is_expired_guest(settings, user):
+        users.delete_account(session, user)
+        user, notice = None, "Your guest visit has ended, and everything in it was deleted."
+    if user is not None and (user.is_guest or users.is_allowed(settings, user.email)):
         return user
     request.session.clear()
+    if notice:
+        request.session["notice"] = notice
     # htmx follows redirects silently and would paste the login page into a
     # fragment, so tell it to do a full-page redirect instead.
     if request.headers.get("HX-Request"):

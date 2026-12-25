@@ -51,9 +51,11 @@ def create_app(
     app.state.settings = settings
     app.state.session_factory = make_session_factory(engine)
     with app.state.session_factory() as session:
+        expired = users.purge_expired_guests(session, settings)
         logger.info(
-            "Database: %s | accounts: %d | old meals waiting to be claimed: %d",
-            describe_database(engine), users.count_users(session), users.count_unclaimed_meals(session),
+            "Database: %s | accounts: %d | guests: %d (%d expired ones deleted) | old meals waiting to be claimed: %d",
+            describe_database(engine), users.count_users(session), users.count_guests(session), expired,
+            users.count_unclaimed_meals(session),
         )
     app.state.ask_llm = ask_llm or make_meal_asker(settings)
     app.state.google = google or (

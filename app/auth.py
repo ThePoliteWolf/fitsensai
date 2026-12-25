@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app import users
 from app.config import Settings
-from app.deps import get_db, get_google, get_settings
+from app.deps import get_db, get_google, get_settings, session_user
 from app.google_auth import GoogleClient, GoogleProfile, LoginError
 from app.templating import templates
 
@@ -18,7 +18,10 @@ dev_router = APIRouter()  # only mounted when settings.dev_login_enabled (never 
 
 def _login_page(request: Request, settings: Settings, error: str | None = None, status: int = 200):
     notice = request.session.pop("notice", None)
-    context = {"error": error, "notice": notice, "google": settings.google_configured, "dev": settings.dev_login_enabled}
+    context = {
+        "error": error, "notice": notice, "google": settings.google_configured, "dev": settings.dev_login_enabled,
+        "guest_hours": settings.guest_hours if settings.guests_enabled else None,
+    }
     return templates.TemplateResponse(request, "login.html", context, status_code=status)
 
 
@@ -28,9 +31,13 @@ def _start_session(request: Request, user_id: int) -> RedirectResponse:
     return RedirectResponse("/", status_code=303)
 
 
+def _site(request: Request, settings: Settings) -> str:
+    """Our public address, like https://my-app.onrender.com (no trailing slash)."""
+    return settings.public_url.rstrip("/") or str(request.base_url).rstrip("/")
+
+
 def _redirect_uri(request: Request, settings: Settings) -> str:
-    base = settings.public_url.rstrip("/") or str(request.base_url).rstrip("/")
-    return f"{base}/auth/google/callback"
+    return f"{_site(request, settings)}/auth/google/callback"
 
 
 @router.get("/login", response_class=HTMLResponse)
@@ -72,6 +79,22 @@ def google_callback(
     return _start_session(request, user.id)
 
 
+@router.post("/auth/guest")
+def guest_start(request: Request, session: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    if not settings.guests_enabled:
+        return _login_page(request, settings, "Guest visits are switched off on this server.", status=404)
+    # Browsers say which site a form came from. Refusing other sites stops a page elsewhere from quietly
+    # swapping a visitor's own account for a guest one.
+    origin = request.headers.get("origin")
+    if origin is not None and origin != _site(request, settings):
+        return _login_page(request, settings, "That request didn't come from this site. Please try again.", status=403)
+    try:
+        user = users.start_guest(session, settings)
+    except users.SignInDenied as exc:
+        return _login_page(request, settings, str(exc), status=503)
+    return _start_session(request, user.id)
+
+
 @dev_router.post("/dev/login")
 def dev_login(
     request: Request,
@@ -92,6 +115,9 @@ def dev_login(
 
 
 @router.post("/logout")
-def logout(request: Request):
+def logout(request: Request, session: Session = Depends(get_db)):
+    user = session_user(request, session)
+    if user is not None and user.is_guest:
+        users.delete_account(session, user)  # nobody can ever sign back in to a guest account
     request.session.clear()
     return RedirectResponse("/login", status_code=303)

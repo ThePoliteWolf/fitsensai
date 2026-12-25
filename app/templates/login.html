@@ -30,6 +30,15 @@
     </a>
   {% endif %}
 
+  {% if guest_hours %}
+    <form method="post" action="/auth/guest" class="space-y-2">
+      <button class="btn-secondary w-full">Try it as a guest</button>
+      <p class="text-center text-xs text-slate-500 dark:text-slate-400">
+        No sign-in needed. A guest visit and everything in it are deleted after {{ guest_hours }} hours.
+      </p>
+    </form>
+  {% endif %}
+
   {% if dev %}
     <form method="post" action="/dev/login" class="space-y-3 rounded-2xl border-2 border-dashed border-amber-300 p-4 dark:border-amber-500/40">
       <p class="text-sm font-medium text-amber-800 dark:text-amber-300">Local development login (not available on the live site)</p>
@@ -39,7 +48,7 @@
     </form>
   {% endif %}
 
-  {% if not google and not dev %}
+  {% if not google and not dev and not guest_hours %}
     <p class="text-center text-sm text-slate-500 dark:text-slate-400">Sign-in isn't set up on this server yet.</p>
   {% endif %}
 

@@ -69,7 +69,7 @@ Every script and stylesheet is served by the app itself, and a strict Content-Se
 3. Supply `SARVAM_API_KEY` in the Render dashboard. The blueprint selects Sarvam 105B for meal estimates and Saaras v4 for recordings.
 4. Open the service URL and sign in. The blueprint calls the app's public `/healthz` endpoint every 10 minutes while the app is running. Set `KEEP_AWAKE_MINUTES=0` to let the service sleep when idle.
 
-Set `ALLOWED_EMAILS` to a comma-separated invite list to restrict sign-ups. Use `MAX_USERS` to cap accounts and `AI_LOOKUPS_PER_HOUR` to set each person’s separate hourly limits for macro estimates, voice transcriptions, and coach requests. `AI_LOOKUPS_PER_HOUR_TOTAL` (default 150) caps AI requests per hour for everyone together, which limits how much of your Sarvam credit can be spent in an hour.
+Set `ALLOWED_EMAILS` to a comma-separated invite list to restrict sign-ups. The login page also has **Try it as a guest** for people who don't want to sign in (judges, say): a guest visit and all its data are deleted after `GUEST_HOURS` (default 24; 0 switches guests off), at most `MAX_GUESTS` (default 50) can exist at once, and guests ignore `ALLOWED_EMAILS` and `MAX_USERS`. Guests share the same hourly AI limits, including the app-wide cap. Use `MAX_USERS` to cap accounts and `AI_LOOKUPS_PER_HOUR` to set each person’s separate hourly limits for macro estimates, voice transcriptions, and coach requests. `AI_LOOKUPS_PER_HOUR_TOTAL` (default 150) caps AI requests per hour for everyone together, which limits how much of your Sarvam credit can be spent in an hour.
 
 ## Use on your phone
 

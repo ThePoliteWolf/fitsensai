@@ -15,11 +15,15 @@
   <div class="flex items-center gap-4">
     <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-600 text-2xl font-semibold text-white" aria-hidden="true">{{ user.initial }}</span>
     <div class="min-w-0">
-      <p class="truncate text-lg font-semibold">{{ user.name or user.email }}</p>
-      <p class="truncate text-sm text-slate-500 dark:text-slate-400">{{ user.email }}</p>
+      <p class="truncate text-lg font-semibold">{{ user.name or user.label }}</p>
+      {% if guest_hours_left is not none %}
+        <p class="text-sm text-slate-500 dark:text-slate-400">Guest visit. It's deleted, with everything in it, in about {{ guest_hours_left }} hour{{ "s" if guest_hours_left != 1 }}.</p>
+      {% else %}
+        <p class="truncate text-sm text-slate-500 dark:text-slate-400">{{ user.email }}</p>
+      {% endif %}
     </div>
   </div>
-  <form method="post" action="/logout"><button class="btn-secondary w-full">Log out</button></form>
+  <form method="post" action="/logout"><button class="btn-secondary w-full">{{ "End guest visit and delete it" if user.is_guest else "Log out" }}</button></form>
 </section>
 
 <section class="card space-y-3" aria-labelledby="look-title">

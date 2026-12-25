@@ -10,8 +10,11 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+GUEST_PREFIX = "guest:"  # google_sub of a guest. Google's own ids are plain numbers, so they can't clash.
+
+
 class User(Base):
-    """A person who signed in with Google.
+    """A person who signed in with Google, or a guest who tried the app without signing in.
 
     Other tables point at a user through their `owner` column, which holds str(user.id).
     """
@@ -33,6 +36,15 @@ class User(Base):
     @property
     def initial(self) -> str:
         return (self.name or self.email)[:1].upper()
+
+    @property
+    def is_guest(self) -> bool:
+        return self.google_sub.startswith(GUEST_PREFIX)
+
+    @property
+    def label(self) -> str:
+        """The account's name on screen. A guest's made-up email address is never shown."""
+        return "Guest" if self.is_guest else self.email
 
 
 class Goal(Base):

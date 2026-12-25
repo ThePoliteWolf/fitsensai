@@ -10,7 +10,7 @@
     <a href="/progress" class="btn-icon" aria-label="Progress">{{ icon("chart", "h-6 w-6") }}</a>
     <a href="/goals" class="btn-icon" aria-label="Daily goals">{{ icon("target", "h-6 w-6") }}</a>
     {{ theme_toggle() }}
-    <a href="/account" class="btn-icon" aria-label="Account: {{ user.email }}">
+    <a href="/account" class="btn-icon" aria-label="Account: {{ user.label }}">
       <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">{{ user.initial }}</span>
     </a>
   </nav>

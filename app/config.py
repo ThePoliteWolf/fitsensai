@@ -58,6 +58,12 @@ class Settings(BaseSettings):
     # Comma-separated emails. Empty = anyone with a Google account may join. Set = invite-only.
     allowed_emails: str = ""
     max_users: int = 20
+    # "Try it as a guest": an account without Google, deleted with everything in it after this many hours, so
+    # hackathon judges can try the app without signing in. Guests aren't affected by ALLOWED_EMAILS or MAX_USERS.
+    # 0 = no guests.
+    guest_hours: int = 24
+    # Guests that may exist at once, so a flood of them can't fill the database.
+    max_guests: int = 50
     # AI food lookups per person per hour. Protects the shared provider quota.
     ai_lookups_per_hour: int = 30
     # AI requests per hour for everyone together (meal estimates, voice and coach). Caps what the Sarvam credits can
@@ -88,6 +94,10 @@ class Settings(BaseSettings):
     def dev_login_enabled(self) -> bool:
         """A no-Google login for local development. Can never be on in a real (https) deployment."""
         return not self.cookie_secure and not self.google_configured
+
+    @property
+    def guests_enabled(self) -> bool:
+        return self.guest_hours > 0
 
     @property
     def allowed_email_set(self) -> frozenset[str]:

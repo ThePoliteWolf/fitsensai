@@ -18,6 +18,7 @@ CONFIRM_WORD = "DELETE"
 def _page(request: Request, session: Session, user: User, error: str | None = None, status_code: int = 200):
     context = {
         "user": user, "confirm_word": CONFIRM_WORD, "error": error,
+        "guest_hours_left": users.guest_hours_left(get_settings(request), user),
         "roast": reactions.roast_enabled(session, user.owner),
         "carryover": carryover.carryover_enabled(session, user.owner),
         "max_carryover_percent": round(carryover.MAX_CARRYOVER_SHARE * 100),

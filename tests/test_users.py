@@ -1,4 +1,4 @@
-"""User rules at the service level: guest list, adopting old data, deleting accounts."""
+"""User rules at the service level: invite list, adopting old data, deleting accounts."""
 
 from datetime import date
 

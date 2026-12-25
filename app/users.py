@@ -1,21 +1,36 @@
 """Who may sign in, creating users, and what happens to their data. No HTTP in here."""
 
-from datetime import UTC, datetime
+import math
+import secrets
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.config import LEGACY_OWNER, Settings, normalize_email
 from app.google_auth import GoogleProfile
-from app.models import Activity, Goal, Meal, Preference, SavedFood, User, WeightEntry
+from app.models import GUEST_PREFIX, Activity, Goal, Meal, Preference, SavedFood, User, WeightEntry
+from app.timeutil import as_utc
+
+# Guests need a unique email. The .invalid domain is reserved, so it can never belong to a real Google account.
+GUEST_EMAIL_DOMAIN = "guest.invalid"
 
 
 class SignInDenied(Exception):
     """The person is a real Google user but we won't let them in. The message is safe to show."""
 
 
+def _is_guest():
+    return User.google_sub.startswith(GUEST_PREFIX)
+
+
 def count_users(session: Session) -> int:
-    return session.scalar(select(func.count()).select_from(User)) or 0
+    """Google accounts. Guests aren't counted, so they can't fill the places that MAX_USERS keeps for real people."""
+    return session.scalar(select(func.count()).select_from(User).where(~_is_guest())) or 0
+
+
+def count_guests(session: Session) -> int:
+    return session.scalar(select(func.count()).select_from(User).where(_is_guest())) or 0
 
 
 def count_unclaimed_meals(session: Session) -> int:
@@ -28,7 +43,7 @@ def get_user(session: Session, user_id: int) -> User | None:
 
 
 def is_allowed(settings: Settings, email: str) -> bool:
-    """Guest list: empty means everyone may join; otherwise only the listed emails."""
+    """Invite list: empty means everyone may join; otherwise only the listed emails."""
     allowed = settings.allowed_email_set
     return not allowed or normalize_email(email) in allowed
 
@@ -59,6 +74,44 @@ def sign_in(session: Session, settings: Settings, profile: GoogleProfile) -> Use
         adopt_legacy_data(session, user)
     session.commit()
     return user
+
+
+def guest_expires_at(settings: Settings, user: User) -> datetime:
+    return as_utc(user.created_at) + timedelta(hours=settings.guest_hours)
+
+
+def is_expired_guest(settings: Settings, user: User) -> bool:
+    """True for a guest past their time. Every guest counts as expired once guests are switched off."""
+    return user.is_guest and guest_expires_at(settings, user) <= datetime.now(UTC)
+
+
+def guest_hours_left(settings: Settings, user: User) -> int | None:
+    """Whole hours, rounded up, until a guest is deleted. None for Google accounts."""
+    if not user.is_guest:
+        return None
+    seconds = (guest_expires_at(settings, user) - datetime.now(UTC)).total_seconds()
+    return max(1, math.ceil(seconds / 3600))
+
+
+def start_guest(session: Session, settings: Settings) -> User:
+    """A new guest account, which `purge_expired_guests` deletes after `settings.guest_hours`."""
+    purge_expired_guests(session, settings)  # frees their places first
+    if count_guests(session) >= settings.max_guests:
+        raise SignInDenied("All guest places are taken right now. Try again later, or continue with Google.")
+    token = secrets.token_hex(8)
+    user = User(google_sub=f"{GUEST_PREFIX}{token}", email=f"guest-{token}@{GUEST_EMAIL_DOMAIN}", name="Guest")
+    session.add(user)
+    session.commit()
+    return user
+
+
+def purge_expired_guests(session: Session, settings: Settings) -> int:
+    """Delete every expired guest and everything they saved. Returns how many were deleted."""
+    cutoff = datetime.now(UTC) - timedelta(hours=settings.guest_hours)
+    expired = session.scalars(select(User).where(_is_guest(), User.created_at <= cutoff)).all()
+    for user in expired:
+        delete_account(session, user)
+    return len(expired)
 
 
 def adopt_legacy_data(session: Session, user: User) -> None:

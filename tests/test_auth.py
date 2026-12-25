@@ -143,7 +143,7 @@ def test_unverified_google_email_is_refused(tmp_path):
         assert web.get("/").status_code == 303
 
 
-# --- guest list and capacity ---
+# --- invite list and capacity ---
 
 def test_open_signup_lets_any_google_user_join(web):
     assert finish_sign_in(web, start_sign_in(web)).status_code == 303
