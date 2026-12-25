@@ -1,6 +1,6 @@
 """Sends one sample meal in each of ten Indian languages to Sarvam 105B and prints what FitSensAI would log.
 
-These are the ten Indian languages Bulbul can also speak, so spoken replies can follow. Saaras hears more (22).
+These are the ten Indian languages FitSensAI supports for typed meals. Saaras hears more (22) when you speak.
 Uses SARVAM_API_KEY from .env and makes ten small requests (a few paise in total).
 
 Run from the project folder:  .venv/bin/python -m scripts.check_languages

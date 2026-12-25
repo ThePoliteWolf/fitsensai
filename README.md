@@ -27,7 +27,6 @@ Log meals in English or any of these 10 Indian languages, in their own script, i
 
 - **Speaking:** Saaras v4 detects the language by itself, so there is no language picker.
 - **Typing:** Sarvam 105B reads the meal in any of these languages. It always returns English dish names (“Sambar”, “Machher jhol”), so a food you saved once matches whichever language you log it in next time.
-- **These ten are also the Indian languages Bulbul speaks**, so spoken replies can use the same list.
 
 To check all ten against the live Sarvam API with one sample meal each (10 small requests, a few paise), run:
 
