@@ -1,0 +1,11 @@
+{% from "_ui.html" import segmented %}
+{% macro diet_form(options, selected, destination, button_label) %}
+<form method="post" action="/account/diet" class="space-y-3">
+  <input type="hidden" name="destination" value="{{ destination }}">
+  <fieldset class="space-y-2">
+    <legend class="sr-only">Diet preference</legend>
+    {{ segmented("diet", options, selected, "required") }}
+  </fieldset>
+  <button class="btn-secondary w-full">{{ button_label }}</button>
+</form>
+{% endmacro %}

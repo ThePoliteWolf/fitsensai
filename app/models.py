@@ -77,6 +77,7 @@ class Preference(Base):
     roast: Mapped[bool] = mapped_column(default=True)  # tease after protein-poor, high-calorie meals
     # server_default lets db.add_missing_columns() add this to a table that already exists.
     carryover: Mapped[bool] = mapped_column(default=True, server_default=true())  # yesterday's overage lightens today
+    diet: Mapped[str | None]
 
 
 class Activity(Base):

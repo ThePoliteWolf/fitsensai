@@ -92,6 +92,14 @@
   </form>
 </section>
 
+{% if day == today %}
+  <a href="/coach" class="card flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">{{ icon("sparkle") }}</span>
+    <span class="grow font-semibold">What should I eat next?</span>
+    {{ icon("chevron", "h-5 w-5 shrink-0 -rotate-90 text-brand-700 dark:text-brand-300") }}
+  </a>
+{% endif %}
+
 <section aria-labelledby="meals-title">
   {# Closed by default. With nothing logged it starts open so the "nothing yet" hint isn't hidden behind a tap. #}
   <details id="meals" class="group space-y-3" {{ "open" if not meals }}>

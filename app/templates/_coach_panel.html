@@ -1,0 +1,63 @@
+{% from "_diet_form.html" import diet_form %}
+{% from "_ui.html" import icon %}
+<div id="coach-panel" class="space-y-4">
+  {% if not diet %}
+    <section class="card space-y-3" aria-labelledby="choose-diet-title">
+      <h2 id="choose-diet-title" class="text-lg font-semibold">Choose your diet</h2>
+      <p class="text-sm text-slate-600 dark:text-slate-300">This filters meal suggestions. You can change it in Account.</p>
+      {{ diet_form(diet_options, diet, "coach", "Save and continue") }}
+    </section>
+  {% else %}
+    <section class="card space-y-3" aria-labelledby="coach-diet-title">
+      <div class="flex flex-wrap items-center justify-between gap-x-3">
+        <p id="coach-diet-title" class="font-semibold">{{ diet_label }}</p>
+        <a class="flex min-h-11 items-center rounded-lg text-sm font-semibold text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-brand-300"
+           href="/account#diet-title">Change diet</a>
+      </div>
+      {% if remaining is none %}
+        <p class="text-sm text-slate-600 dark:text-slate-300">Set your daily targets to get suggestions based on what you’ve logged.</p>
+        <a href="/goals" class="btn-primary">Set daily targets</a>
+      {% else %}
+        <h2 class="text-sm font-semibold">Left against today’s targets</h2>
+        <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {% for label, amount, unit in [
+              ("Calories", remaining.calories, "kcal"), ("Protein", remaining.protein_g, "g"),
+              ("Carbs", remaining.carbs_g, "g"), ("Fat", remaining.fat_g, "g")] %}
+            <div class="rounded-xl bg-brand-50 px-3 py-2 dark:bg-brand-500/10">
+              <dt class="text-xs text-slate-600 dark:text-slate-300">{{ label }}</dt>
+              <dd class="font-semibold tabular-nums">{{ amount | num(0) }} <span class="text-xs font-medium">{{ unit }}</span></dd>
+            </div>
+          {% endfor %}
+        </dl>
+        {% if remaining.calories == 0 %}
+          <p class="text-sm text-slate-600 dark:text-slate-300">You’ve reached today’s calorie target. If you’re hungry, you can still get meal ideas.</p>
+        {% endif %}
+        <form method="post" action="/coach" hx-post="/coach" hx-target="#coach-panel" hx-swap="outerHTML"
+              hx-disabled-elt="find button" hx-sync="this:drop" class="group">
+          <button class="btn-primary">
+            <span class="inline-flex items-center gap-2 group-[.htmx-request]:hidden">{{ icon("sparkle") }} Get meal ideas</span>
+            <span class="hidden group-[.htmx-request]:inline" role="status">Finding meal ideas…</span>
+          </button>
+        </form>
+        <div id="coach-error">{% if error %}{% with message=error %}{% include "_message.html" %}{% endwith %}{% endif %}</div>
+      {% endif %}
+    </section>
+    {% if options %}
+      <section class="space-y-3" aria-labelledby="suggestions-title" aria-live="polite">
+        <div class="px-1">
+          <h2 id="suggestions-title" class="text-lg font-semibold">Meal ideas</h2>
+          <p class="text-xs text-slate-600 dark:text-slate-400">Estimates for these portions. Ingredients and cooking methods can change the numbers.</p>
+        </div>
+        {% for meal in options %}
+          <article class="card space-y-2">
+            <h3 class="font-semibold">{{ meal.name }}</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300">{{ meal.portion }}</p>
+            <p class="text-sm font-medium tabular-nums text-brand-800 dark:text-brand-300">
+              {{ meal.calories }} kcal · {{ meal.protein_g }} g protein · {{ meal.carbs_g }} g carbs · {{ meal.fat_g }} g fat
+            </p>
+          </article>
+        {% endfor %}
+      </section>
+    {% endif %}
+  {% endif %}
+</div>

@@ -1,8 +1,10 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
-from app import carryover, exports, reactions, users
+from app import carryover, coach, exports, reactions, users
 from app.config import Settings
 from app.deps import current_user, get_db, get_settings
 from app.models import User
@@ -20,6 +22,8 @@ def _page(request: Request, session: Session, user: User, error: str | None = No
         "carryover": carryover.carryover_enabled(session, user.owner),
         "max_carryover_percent": round(carryover.MAX_CARRYOVER_SHARE * 100),
         "exports": exports.EXPORTS,
+        "diet": coach.get_diet(session, user.owner),
+        "diet_options": coach.DIET_LABELS.items(),
     }
     return templates.TemplateResponse(request, "account.html", context, status_code=status_code)
 
@@ -39,6 +43,17 @@ def set_roast(on: str = Form(""), user: User = Depends(current_user), session: S
 def set_carryover(on: str = Form(""), user: User = Depends(current_user), session: Session = Depends(get_db)):
     carryover.set_carryover(session, user.owner, on == "1")
     return RedirectResponse("/account", status_code=303)
+
+
+@router.post("/account/diet")
+def set_diet(
+    diet: coach.Diet = Form(),
+    destination: Literal["account", "coach"] = Form("account"),
+    user: User = Depends(current_user),
+    session: Session = Depends(get_db),
+):
+    coach.set_diet(session, user.owner, diet)
+    return RedirectResponse(f"/{destination}", status_code=303)
 
 
 @router.get("/account/export/{kind}.csv")

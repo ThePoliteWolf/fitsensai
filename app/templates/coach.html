@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}Meal coach · FitSensAI{% endblock %}
+{% block content %}
+<header class="flex items-start gap-2">
+  <a href="/" class="btn-icon -ml-3 shrink-0" aria-label="Back to today">{{ icon("back", "h-6 w-6") }}</a>
+  <h1 class="pt-1 text-2xl font-bold tracking-tight">What should I eat next?</h1>
+</header>
+{% include "_coach_panel.html" %}
+{% endblock %}

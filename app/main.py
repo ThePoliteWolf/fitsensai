@@ -6,7 +6,7 @@ from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import account, activity_web, auth, models, progress_web, recap_web, users, web  # noqa: F401  (models registers the tables)
+from app import account, activity_web, auth, coach_web, models, progress_web, recap_web, users, web  # noqa: F401
 from app.config import Settings, get_settings
 from app.db import Base, add_missing_columns, make_engine, make_session_factory
 from app.google_auth import GoogleClient
@@ -71,6 +71,7 @@ def create_app(
     if settings.dev_login_enabled:  # the route doesn't even exist in a real deployment
         app.include_router(auth.dev_router)
     app.include_router(account.router)
+    app.include_router(coach_web.router)
     app.include_router(web.router)
     app.include_router(progress_web.router)
     app.include_router(recap_web.router)

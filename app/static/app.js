@@ -144,12 +144,13 @@ document.addEventListener('change', function (event) {
 // --- 4. Errors -------------------------------------------------------------
 function showRequestError(event, message) {
   // A failed /parse has its target inside the (closed) sheet, so show it beside the text box instead.
-  const isParse = event.detail.pathInfo && event.detail.pathInfo.requestPath === '/parse';
-  const target = isParse ? $('#parse-error') : event.detail.target;
+  const path = event.detail.pathInfo?.requestPath;
+  const errorSlots = { '/parse': '#parse-error', '/coach': '#coach-error' };
+  const target = errorSlots[path] ? $(errorSlots[path]) : event.detail.target;
   if (!target) return;
   target.innerHTML = '<p role="alert" class="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-600/20 ' +
     'dark:bg-amber-500/10 dark:text-amber-200"></p>';
-  target.firstChild.textContent = message;
+  target.firstChild.textContent = path === '/coach' ? 'Could not load meal ideas. Try again.' : message;
 }
 document.addEventListener('htmx:beforeRequest', function (event) {
   const slot = $('#parse-error');

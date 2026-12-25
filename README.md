@@ -13,6 +13,7 @@ With Sarvam configured, use **Record meal** to dictate a meal. **Stop & review**
 ## What you can track
 
 - **Nutrition goals.** Set daily targets and follow your calorie and macro totals as you log meals. Optional calorie carry-over adjusts the next day’s calorie target.
+- **Meal coach.** Choose Veg, Veg + egg, or Non-veg. Sarvam 105B ranks meal ideas from a diet-filtered catalog using your saved meals and remaining daily targets.
 - **Activity.** Log an exercise and its duration for a calorie-burn estimate, or enter the reading from your watch. The Activity section displays these calories separately from your food target.
 - **Progress.** Record weigh-ins, view your weight trend and see 14 days of calorie intake. After you log at least three of the last seven completed days, the Progress page compares your average intake with your target.
 
@@ -48,7 +49,7 @@ The app uses FastAPI, HTMX and SQLAlchemy. The included [Render blueprint](rende
 3. Supply `SARVAM_API_KEY` in the Render dashboard. The blueprint selects Sarvam 105B for meal estimates and Saaras v4 for recordings.
 4. Open the service URL and sign in. The blueprint calls the app's public `/healthz` endpoint every 10 minutes while the app is running. Set `KEEP_AWAKE_MINUTES=0` to let the service sleep when idle.
 
-Set `ALLOWED_EMAILS` to a comma-separated invite list to restrict sign-ups. Use `MAX_USERS` to cap accounts and `AI_LOOKUPS_PER_HOUR` to set each person’s separate hourly limits for macro estimates and voice transcriptions.
+Set `ALLOWED_EMAILS` to a comma-separated invite list to restrict sign-ups. Use `MAX_USERS` to cap accounts and `AI_LOOKUPS_PER_HOUR` to set each person’s separate hourly limits for macro estimates, voice transcriptions, and coach requests.
 
 ## Use on your phone
 

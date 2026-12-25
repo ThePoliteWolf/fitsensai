@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_ui.html" import icon, switch_card %}
+{% from "_diet_form.html" import diet_form %}
 {% block title %}Account · FitSensAI{% endblock %}
 {% block content %}
 <header class="flex items-center gap-1">
@@ -33,6 +34,12 @@
                      dark:text-slate-300 dark:aria-pressed:bg-slate-600 dark:aria-pressed:text-white">{{ label }}</button>
     {% endfor %}
   </div>
+</section>
+
+<section class="card space-y-3" aria-labelledby="diet-title">
+  <h2 id="diet-title" class="text-lg font-semibold">Diet preference</h2>
+  <p class="text-sm text-slate-600 dark:text-slate-300">Used for meal suggestions.</p>
+  {{ diet_form(diet_options, diet, "account", "Save preference") }}
 </section>
 
 {% call switch_card("carryover", "Carry-over", carryover, "/account/carryover") %}
