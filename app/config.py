@@ -14,7 +14,7 @@ DEFAULT_SECRETS = {"change-me", "change-me-too", ""}
 MIN_SECRET_LENGTH = 32
 MIN_GOOGLE_ID_LENGTH = 20
 MIN_GOOGLE_SECRET_LENGTH = 10
-DEFAULT_DATABASE_URL = "sqlite:///./macro_tracker.db"
+DEFAULT_DATABASE_URL = "sqlite:///./fitsensai.db"
 
 
 def _secret_problem(name: str, value: str, minimum: int) -> str | None:

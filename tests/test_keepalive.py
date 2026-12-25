@@ -13,7 +13,7 @@ from app.config import Settings
 from app.main import create_app
 from tests.helpers import fake_llm
 
-URL = "https://macro-tracker.example.com/healthz"
+URL = "https://fitsensai.example.com/healthz"
 RENDER_IDLE_LIMIT_MINUTES = 15
 
 

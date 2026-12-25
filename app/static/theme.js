@@ -4,7 +4,7 @@
 // The choice lives in localStorage ('light' | 'dark' | 'system'); nothing is stored on the server.
 // Buttons opt in with markup only:  data-theme-set="light|dark|system"  or  data-theme-toggle (flips light <-> dark).
 (function () {
-  const KEY = 'macro-tracker-theme';
+  const KEY = 'fitsensai-theme';
   const THEME_COLORS = { light: '#f5f3ff', dark: '#2e1065' };  // the browser/phone toolbar: brand-50 / brand-950
   const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
   const root = document.documentElement;

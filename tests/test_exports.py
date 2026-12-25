@@ -115,7 +115,7 @@ def test_it_downloads_as_a_dated_csv_attachment_that_is_never_cached(logged_in):
     today = logged_in.app.state.settings.today().isoformat()
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/csv")
-    assert response.headers["content-disposition"] == f'attachment; filename="macro-tracker-food-{today}.csv"'
+    assert response.headers["content-disposition"] == f'attachment; filename="fitsensai-food-{today}.csv"'
     assert response.headers["cache-control"] == "no-store"
 
 

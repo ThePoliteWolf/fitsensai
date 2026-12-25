@@ -45,7 +45,7 @@ def test_public_deploy_refuses_a_bad_config(tmp_path, override):
 def test_public_deploy_refuses_to_fall_back_to_the_local_sqlite_file(tmp_path):
     # The mistake this catches: DATABASE_URL missing in Render, so data would go to a disk that is wiped each deploy.
     settings = Settings(_env_file=None, cookie_secure=True, **STRONG)
-    assert settings.database_url == "sqlite:///./macro_tracker.db"
+    assert settings.database_url == "sqlite:///./fitsensai.db"
     with pytest.raises(RuntimeError, match="DATABASE_URL is not set"):
         create_app(settings, ask_llm=fake_llm)
 

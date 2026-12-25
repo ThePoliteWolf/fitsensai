@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Macro Tracker front-end. Plain JS, no build step. Sections:
+// FitSensAI front-end. Plain JS, no build step. Sections:
 //   1. Draft  - keep what the user typed until a meal is saved
 //   2. Composer - chips, Enter to send
 //   3. Review sheet - open/close, stepper, live totals
@@ -13,7 +13,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 
 // --- 1. Draft --------------------------------------------------------------
 // Survives errors, refreshes, and being bounced to the login page.
-const DRAFT_KEY = 'macro-tracker-draft';
+const DRAFT_KEY = 'fitsensai-draft';
 
 function readDraft() {
   try { return localStorage.getItem(DRAFT_KEY) || ''; } catch (e) { return ''; }
@@ -181,7 +181,7 @@ document.addEventListener('htmx:afterSwap', function (event) {
 // --- 5. Meals list ----------------------------------------------------------
 // The list starts closed. Deleting a meal reloads the page, so keep it open for that ONE reload;
 // otherwise clearing three meals would mean reopening the list three times.
-const KEEP_MEALS_OPEN_KEY = 'macro-tracker-meals-open-once';
+const KEEP_MEALS_OPEN_KEY = 'fitsensai-meals-open-once';
 
 document.addEventListener('submit', function (event) {
   if (event.defaultPrevented) return;  // the person answered "Cancel" to the delete confirmation

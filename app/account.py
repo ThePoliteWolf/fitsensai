@@ -67,7 +67,7 @@ def export_csv(
     export = exports.EXPORTS.get(kind)
     if export is None:
         raise HTTPException(status_code=404)
-    filename = f"macro-tracker-{kind}-{settings.today().isoformat()}.csv"
+    filename = f"fitsensai-{kind}-{settings.today().isoformat()}.csv"
     return Response(
         export.build(session, user.owner, settings.timezone),
         media_type="text/csv; charset=utf-8",
