@@ -87,7 +87,12 @@ def home(
 
 
 @router.post("/transcribe", response_class=JSONResponse)
-async def transcribe(request: Request, settings: Settings = Depends(get_settings)):
+async def transcribe(
+    request: Request,
+    user: User = Depends(current_user),
+    settings: Settings = Depends(get_settings),
+    limiter: RateLimiter = Depends(get_ai_limiter),
+):
     async with request.form(max_files=1, max_fields=0) as form:
         upload = form.get("audio")
         if not isinstance(upload, UploadFile):
@@ -97,6 +102,13 @@ async def transcribe(request: Request, settings: Settings = Depends(get_settings
         return JSONResponse({"error": "The recording was empty. Try recording again."}, status_code=400)
     if len(audio) > RECORDING_SIZE_LIMIT:
         return JSONResponse({"error": "That recording is too large. Try a shorter recording."}, status_code=413)
+    wait = limiter.try_acquire(f"voice:{user.owner}")
+    if wait:
+        return JSONResponse(
+            {"error": "You’ve reached your hourly voice logging limit. Type your meal or try again later."},
+            status_code=429,
+            headers={"Retry-After": str(wait)},
+        )
     try:
         transcript = await run_in_threadpool(
             transcribe_with_sarvam, settings, audio, upload.filename or "meal.webm",

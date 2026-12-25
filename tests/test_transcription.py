@@ -2,6 +2,7 @@ import httpx
 import pytest
 
 from app import llm
+from app.ratelimit import RateLimiter
 
 
 @pytest.mark.parametrize(
@@ -41,3 +42,18 @@ def test_transcription_requires_sign_in(client):
     response = client.post("/transcribe", files={"audio": ("meal.webm", b"audio", "audio/webm")})
     assert response.status_code == 303
     assert response.headers["location"] == "/login"
+
+
+def test_voice_rate_limit_preserves_the_meal_estimate_quota(app, logged_in, monkeypatch):
+    app.state.settings.sarvam_api_key = "test-key"
+    app.state.ai_limiter = RateLimiter(1)
+    monkeypatch.setattr(
+        llm.httpx, "post", lambda *args, **kwargs: httpx.Response(200, json={"transcript": "2 eggs"})
+    )
+    audio = {"audio": ("meal.webm", b"audio", "audio/webm")}
+    assert logged_in.post("/transcribe", files=audio).status_code == 200
+    limited = logged_in.post("/transcribe", files=audio)
+    assert limited.status_code == 429
+    assert int(limited.headers["retry-after"]) > 0
+    preview = logged_in.post("/parse", data={"text": "2 eggs", "day": "2026-01-05"})
+    assert "Review the macro estimates" in preview.text

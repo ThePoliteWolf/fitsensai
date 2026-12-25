@@ -2,14 +2,14 @@
 # Secrets marked `sync: false` are asked for in the Render dashboard (never stored in git).
 services:
   - type: web
-    name: macro-tracker
+    name: fitsensai
     runtime: python
     plan: free
     region: singapore          # closest free region to India
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app_factory --factory --host 0.0.0.0 --port $PORT
     healthCheckPath: /healthz
-    autoDeploy: true           # every push to the connected branch redeploys
+    autoDeployTrigger: commit
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.8
@@ -17,13 +17,15 @@ services:
         value: "true"
       - key: TIMEZONE
         value: Asia/Kolkata
-      - key: GEMINI_MODEL
-        value: gemini-flash-lite-latest
-      - key: KEEP_AWAKE_MINUTES   # the app pings its own /healthz this often so the free plan never goes idle
-        value: "10"               # (Render sleeps a free service after 15 idle minutes, so keep this below 15)
+      - key: LLM_PROVIDER
+        value: sarvam
+      - key: SARVAM_MODEL
+        value: sarvam-105b
+      - key: SARVAM_STT_MODEL
+        value: saaras:v4
       - key: SESSION_SECRET
         generateValue: true    # Render makes a strong random one for you
-      - key: GEMINI_API_KEY
+      - key: SARVAM_API_KEY
         sync: false
       - key: DATABASE_URL      # Neon connection string
         sync: false
@@ -32,9 +34,7 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
-      - key: PUBLIC_URL        # your site's https address, e.g. https://macro-tracker-xxxx.onrender.com
-        sync: false
-      - key: ADMIN_EMAIL       # the Google account that inherits the meals saved before accounts existed
+      - key: PUBLIC_URL        # your site's HTTPS address assigned by Render
         sync: false
       # Optional (add in the dashboard when you want them):
       #   ALLOWED_EMAILS=a@gmail.com,b@gmail.com   -> invite-only. Leave unset for "anyone with Google".

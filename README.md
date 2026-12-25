@@ -6,6 +6,8 @@ FitSensAI helps you track meals, activity and progress toward your nutrition goa
 
 For example, enter **“2 roti, 1 katori dal tadka and a glass of lassi.”** FitSensAI estimates calories, protein, carbs and fat for each item. Adjust the portions or numbers, then choose **Add to log** to update your daily totals. Select **Remember my numbers** to reuse your estimate the next time you log that food.
 
+With Sarvam configured, use **Record meal** to dictate a meal. Stop the recording and review the editable Saaras transcript before requesting macro estimates. Your browser needs microphone access on HTTPS or localhost.
+
 ## What you can track
 
 - **Nutrition goals.** Set daily targets and follow your calorie and macro totals as you log meals. Optional calorie carry-over adjusts the next day’s calorie target.
@@ -39,12 +41,12 @@ Create a web application OAuth client in Google Cloud and configure its consent 
 
 The app uses FastAPI, HTMX and SQLAlchemy. The included [Render blueprint](render.yaml) installs [the pinned dependencies](requirements.txt), starts Uvicorn, enables secure cookies and generates a session secret.
 
-1. Provision PostgreSQL and set `DATABASE_URL` to its direct connection string.
-2. Create a Render service from the blueprint. Set the Google credentials and the public HTTPS URL for the service.
-3. Configure the meal provider in the service environment. The blueprint requests a Gemini key. To use Sarvam, set `LLM_PROVIDER=sarvam` and supply `SARVAM_API_KEY`.
-4. Open the service URL and sign in. The `/healthz` endpoint reports service health.
+1. Provision PostgreSQL, for example on Neon, and set `DATABASE_URL` to its direct connection string.
+2. Create a Render service from the blueprint. Set `PUBLIC_URL` to its assigned HTTPS URL and register that URL with `/auth/google/callback` appended in your Google OAuth client. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+3. Supply `SARVAM_API_KEY` in the Render dashboard. The blueprint selects Sarvam 105B for meal estimates and Saaras v4 for recordings.
+4. Open the service URL and sign in. The `/healthz` endpoint reports service health. On Render's free tier, the first request after a period of inactivity can take about a minute.
 
-Set `ALLOWED_EMAILS` to a comma-separated invite list to restrict sign-ups. Use `MAX_USERS` to cap accounts and `AI_LOOKUPS_PER_HOUR` to limit each person’s food lookups.
+Set `ALLOWED_EMAILS` to a comma-separated invite list to restrict sign-ups. Use `MAX_USERS` to cap accounts and `AI_LOOKUPS_PER_HOUR` to set each person’s separate hourly limits for macro estimates and voice transcriptions.
 
 ## Use on your phone
 
