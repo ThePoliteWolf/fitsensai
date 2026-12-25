@@ -8,6 +8,8 @@ from collections.abc import Callable, Iterable
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 MEAL_TEXT_LIMIT = 2000
+MEAL_TEXT_TOO_LONG = f"Meal descriptions can be up to {MEAL_TEXT_LIMIT:,} characters."
+MAX_ITEMS_PER_MEAL = 30
 
 SYSTEM_PROMPT = """\
 You are a nutrition assistant for an Indian food tracker.
@@ -42,21 +44,27 @@ name AND unit EXACTLY as written here, so their saved numbers can be applied:
 
 
 class ParsedItem(BaseModel):
+    """One food, from the AI or from the review form.
+
+    The upper limits are far above any real meal (they match the daily target limits). They stop tampered forms
+    and odd AI replies from storing absurd values: two items at 1e308 kcal add up to infinity and break the home page.
+    """
+
     model_config = ConfigDict(allow_inf_nan=False)
 
-    name: str = Field(min_length=1)
-    quantity: float = Field(gt=0)
-    unit: str = Field(min_length=1)
-    grams: float = Field(ge=0)
-    calories: float = Field(ge=0)
-    protein_g: float = Field(ge=0)
-    carbs_g: float = Field(ge=0)
-    fat_g: float = Field(ge=0)
-    assumptions: str = ""
+    name: str = Field(min_length=1, max_length=120)
+    quantity: float = Field(ge=0.01, le=10_000)  # 0.01 matches the review form; per-unit values divide by it
+    unit: str = Field(min_length=1, max_length=40)
+    grams: float = Field(ge=0, le=10_000)
+    calories: float = Field(ge=0, le=10_000)
+    protein_g: float = Field(ge=0, le=1_000)
+    carbs_g: float = Field(ge=0, le=2_000)
+    fat_g: float = Field(ge=0, le=1_000)
+    assumptions: str = Field(default="", max_length=500)
 
 
 class ParsedMeal(BaseModel):
-    items: list[ParsedItem]
+    items: list[ParsedItem] = Field(max_length=MAX_ITEMS_PER_MEAL)
 
 
 class ParseError(Exception):

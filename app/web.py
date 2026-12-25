@@ -13,7 +13,7 @@ from app.deps import current_user, get_ai_limiter, get_ask_llm, get_db, get_sett
 from app.forms import items_from_form, stats_from_form, targets_from_form
 from app.llm import TranscriptionError, transcribe_with_sarvam
 from app.models import User
-from app.parser import MEAL_TEXT_LIMIT, AskLLM, ParseError, parse_meal
+from app.parser import MEAL_TEXT_LIMIT, MEAL_TEXT_TOO_LONG, AskLLM, ParseError, parse_meal
 from app.ratelimit import RateLimiter
 from app.targets import calculate_targets
 from app.templating import templates
@@ -21,6 +21,7 @@ from app.templating import templates
 router = APIRouter(dependencies=[Depends(current_user)])
 USUAL_CHIPS = 6
 RECORDING_SIZE_LIMIT = 8 * 1024 * 1024
+FUTURE_MEAL = "Meals can't be logged for a future day."
 
 
 def _home_url(day: date) -> str:
@@ -134,7 +135,9 @@ def parse(
     if not text:
         return _parse_problem(request, "Type what you ate first.")
     if len(text) > MEAL_TEXT_LIMIT:
-        return _parse_problem(request, f"Meal descriptions can be up to {MEAL_TEXT_LIMIT:,} characters.")
+        return _parse_problem(request, MEAL_TEXT_TOO_LONG)
+    if day > settings.today():
+        return _parse_problem(request, FUTURE_MEAL)
     wait = limiter.try_acquire(user.owner)  # each AI lookup uses the shared free quota
     if wait:
         minutes = -(-wait // 60)
@@ -158,17 +161,27 @@ def parse(
 
 
 @router.post("/meals")
-async def add_meal(request: Request, user: User = Depends(current_user), session: Session = Depends(get_db)):
+async def add_meal(
+    request: Request,
+    user: User = Depends(current_user),
+    session: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
     form = await request.form()
     try:
         day = date.fromisoformat(str(form.get("day", "")))
+        if day > settings.today():
+            raise ValueError(FUTURE_MEAL)
+        raw_text = str(form.get("raw_text", ""))
+        if len(raw_text) > MEAL_TEXT_LIMIT:
+            raise ValueError(MEAL_TEXT_TOO_LONG)
         items, remember = items_from_form(form)
         slot = meal_slots.parse_slot(str(form.get("slot", "")))
     except ValueError as exc:
         # The preview form targets #save-error, so the problem shows under the
         # table without throwing away the user's edits.
         return templates.TemplateResponse(request, "_message.html", {"message": f"Can't save: {exc}"})
-    meal = services.save_meal(session, user.owner, day, str(form.get("raw_text", "")), items, remember, slot)
+    meal = services.save_meal(session, user.owner, day, raw_text, items, remember, slot)
     # Tell the browser the save really worked: it clears the saved draft, then moves on (and reacts to the meal).
     saved_event = json.dumps({"mealSaved": {"url": f"{_home_url(day)}&saved={meal.id}"}})
     return Response(status_code=204, headers={"HX-Trigger": saved_event})

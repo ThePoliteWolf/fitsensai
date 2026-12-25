@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 from starlette.datastructures import FormData
 
-from app.parser import ParsedItem
+from app.parser import MAX_ITEMS_PER_MEAL, ParsedItem
 from app.targets import ACTIVITY_FACTORS, BodyStats, Targets, feet_inches_to_cm
 
 ITEM_FIELDS = (
@@ -24,6 +24,8 @@ def items_from_form(form: FormData) -> tuple[list[ParsedItem], set[int]]:
     count = len(columns["name"])
     if count == 0:
         raise ValueError("Nothing to save.")
+    if count > MAX_ITEMS_PER_MEAL:
+        raise ValueError(f"A meal can have up to {MAX_ITEMS_PER_MEAL} foods.")
     if len(flags) != count or any(len(values) != count for values in columns.values()):
         raise ValueError("The form was incomplete. Please try again.")
     items = [ParsedItem(**{f: columns[f][i] for f in ITEM_FIELDS}) for i in range(count)]
