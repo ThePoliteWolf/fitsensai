@@ -42,3 +42,4 @@ services:
       #   ALLOWED_EMAILS=a@gmail.com,b@gmail.com   -> invite-only. Leave unset for "anyone with Google".
       #   MAX_USERS=20                              -> how many accounts may exist
       #   AI_LOOKUPS_PER_HOUR=30                    -> food lookups per person per hour (0 = unlimited)
+      #   AI_LOOKUPS_PER_HOUR_TOTAL=150             -> AI requests per hour for everyone together (0 = no cap)

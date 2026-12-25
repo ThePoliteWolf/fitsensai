@@ -63,10 +63,8 @@ def suggest(
     context = _context(user, session, settings)
     diet, remaining = context["diet"], context["remaining"]
     if diet and remaining is not None:
-        wait = limiter.try_acquire(f"coach:{user.owner}")
-        if wait:
-            minutes = -(-wait // 60)
-            context["error"] = f"You’ve reached the coach’s hourly limit. Try again in about {minutes} min."
+        if denied := limiter.try_acquire(f"coach:{user.owner}"):
+            context["error"] = denied.explain(f"You’ve reached the coach’s hourly limit. Try again in {denied.wait_text}.")
         else:
             usuals = [food.name[:80] for food in services.recent_saved_foods(session, user.owner, 6)]
             try:

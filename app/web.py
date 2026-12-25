@@ -103,12 +103,12 @@ async def transcribe(
         return JSONResponse({"error": "The recording was empty. Try recording again."}, status_code=400)
     if len(audio) > RECORDING_SIZE_LIMIT:
         return JSONResponse({"error": "That recording is too large. Try a shorter recording."}, status_code=413)
-    wait = limiter.try_acquire(f"voice:{user.owner}")
-    if wait:
+    if denied := limiter.try_acquire(f"voice:{user.owner}"):
+        own_limit = "You’ve reached your hourly voice logging limit. Type your meal or try again later."
         return JSONResponse(
-            {"error": "You’ve reached your hourly voice logging limit. Type your meal or try again later."},
+            {"error": denied.explain(own_limit)},
             status_code=429,
-            headers={"Retry-After": str(wait)},
+            headers={"Retry-After": str(denied.seconds)},
         )
     try:
         transcript = await run_in_threadpool(
@@ -138,14 +138,10 @@ def parse(
         return _parse_problem(request, MEAL_TEXT_TOO_LONG)
     if day > settings.today():
         return _parse_problem(request, FUTURE_MEAL)
-    wait = limiter.try_acquire(user.owner)  # each AI lookup uses the shared free quota
-    if wait:
-        minutes = -(-wait // 60)
-        return _parse_problem(
-            request,
+    if denied := limiter.try_acquire(user.owner):  # each AI lookup uses the shared free quota
+        return _parse_problem(request, denied.explain(
             f"You've used your {settings.ai_lookups_per_hour} food lookups for this hour. "
-            f"Try again in about {minutes} minute{'s' if minutes != 1 else ''}.",
-        )
+            f"Try again in {denied.wait_text}."))
     saved = services.list_saved_foods(session, user.owner)
     try:
         items = parse_meal(text, ask_llm, [(f.name, f.unit) for f in saved])

@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     max_users: int = 20
     # AI food lookups per person per hour. Protects the shared provider quota.
     ai_lookups_per_hour: int = 30
+    # AI requests per hour for everyone together (meal estimates, voice and coach). Caps what the Sarvam credits can
+    # lose in an hour if accounts are misused. 0 = no shared cap.
+    ai_lookups_per_hour_total: int = 150
     # On Render's free plan: ping our own /healthz this often (minutes) so the service never goes idle and sleeps.
     # Must be under Render's 15 minute idle limit. 0 = off (the default, and what you want locally).
     keep_awake_minutes: float = 0
