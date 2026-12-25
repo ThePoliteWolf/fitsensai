@@ -23,6 +23,8 @@ services:
         value: sarvam-105b
       - key: SARVAM_STT_MODEL
         value: saaras:v4
+      - key: KEEP_AWAKE_MINUTES
+        value: "10"
       - key: SESSION_SECRET
         generateValue: true    # Render makes a strong random one for you
       - key: SARVAM_API_KEY

@@ -44,7 +44,7 @@ The app uses FastAPI, HTMX and SQLAlchemy. The included [Render blueprint](rende
 1. Provision PostgreSQL, for example on Neon, and set `DATABASE_URL` to its direct connection string.
 2. Create a Render service from the blueprint. Set `PUBLIC_URL` to its assigned HTTPS URL and register that URL with `/auth/google/callback` appended in your Google OAuth client. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 3. Supply `SARVAM_API_KEY` in the Render dashboard. The blueprint selects Sarvam 105B for meal estimates and Saaras v4 for recordings.
-4. Open the service URL and sign in. The `/healthz` endpoint reports service health. On Render's free tier, the first request after a period of inactivity can take about a minute.
+4. Open the service URL and sign in. The blueprint calls the app's public `/healthz` endpoint every 10 minutes while the app is running. Set `KEEP_AWAKE_MINUTES=0` to let the service sleep when idle.
 
 Set `ALLOWED_EMAILS` to a comma-separated invite list to restrict sign-ups. Use `MAX_USERS` to cap accounts and `AI_LOOKUPS_PER_HOUR` to set each person’s separate hourly limits for macro estimates and voice transcriptions.
 
