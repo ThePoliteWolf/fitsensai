@@ -1,5 +1,6 @@
 """HTTP clients for the meal parsing providers."""
 
+import logging
 import time
 
 import httpx
@@ -9,6 +10,7 @@ from app.parser import AskLLM, ParseError
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 SARVAM_CHAT_URL = "https://api.sarvam.ai/v2/chat/completions"
+SARVAM_STT_URL = "https://api.sarvam.ai/speech-to-text"
 TIMEOUT_SECONDS = 30
 RETRYABLE_STATUSES = {500, 503}
 RETRIES = 2
@@ -163,3 +165,54 @@ def make_meal_asker(settings: Settings) -> AskLLM:
     if settings.llm_provider == "sarvam":
         return make_sarvam_asker(settings)
     return make_gemini_asker(settings)
+
+
+class TranscriptionError(Exception):
+    def __init__(self, message: str, status_code: int = 502):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def transcribe_with_sarvam(settings: Settings, audio: bytes, filename: str, content_type: str) -> str:
+    """Transcribe one short browser recording with Saaras."""
+    api_key = settings.sarvam_api_key.strip()
+    if not api_key:
+        raise TranscriptionError("Voice logging is unavailable because Sarvam isn't configured.", 503)
+    # MediaRecorder may append codec parameters. Saaras checks the exact MIME type.
+    media_type = content_type.partition(";")[0].strip().lower()
+    try:
+        response = httpx.post(
+            SARVAM_STT_URL,
+            headers={"api-subscription-key": api_key},
+            data={"model": settings.sarvam_stt_model, "mode": "transcribe", "language_code": "unknown"},
+            files={"file": (filename, audio, media_type or "application/octet-stream")},
+            timeout=45,
+        )
+    except httpx.TimeoutException as exc:
+        raise TranscriptionError("Transcription took too long. Try recording again.", 504) from exc
+    except httpx.RequestError as exc:
+        raise TranscriptionError("Couldn't reach Saaras. Try again in a moment.", 503) from exc
+    if response.status_code != 200:
+        logging.getLogger("uvicorn.error").warning(
+            "Saaras transcription failed with HTTP %d (audio type %r, %d bytes)",
+            response.status_code, media_type[:80], len(audio),
+        )
+        messages = {
+            400: "Saaras couldn't read that recording. Try recording again.",
+            401: "Sarvam authentication failed. Check the configured API key.",
+            402: "The Sarvam account needs more credits. Check its balance in Indus.",
+            403: "Sarvam denied access. Check the API key and Saaras model access in Indus.",
+            413: "That recording is too large. Try a shorter recording.",
+            429: "Sarvam's rate limit was reached. Try again in a minute.",
+            503: "Saaras is temporarily unavailable. Try again in a moment.",
+        }
+        status = response.status_code
+        message = messages.get(status, "Saaras returned an error. Try recording again.")
+        raise TranscriptionError(message, status if status in {400, 413, 429, 503} else 502)
+    try:
+        transcript = response.json()["transcript"]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise TranscriptionError("Saaras sent back an unreadable reply. Try recording again.") from exc
+    if not isinstance(transcript, str) or not transcript.strip():
+        raise TranscriptionError("I couldn't hear any words. Try recording again.", 422)
+    return transcript.strip()

@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     llm_provider: Literal["gemini", "sarvam"] = "gemini"
     sarvam_api_key: str = ""
     sarvam_model: str = "sarvam-105b"
+    sarvam_stt_model: str = "saaras:v4"
     gemini_api_key: str = ""
     # "-latest" alias: Google retires pinned model names (gemini-2.5-flash 404s for new keys).
     gemini_model: str = "gemini-flash-lite-latest"

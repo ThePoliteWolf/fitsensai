@@ -54,6 +54,15 @@
               placeholder="e.g. 2 roti, dal tadka and a glass of chaas"
               class="field resize-none"></textarea>
 
+    <div class="flex items-center gap-3">
+      <button id="record-meal" type="button" class="btn-secondary" aria-pressed="false">
+        <span id="record-label">Record meal</span>
+      </button>
+      <span id="record-status" class="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
+        Up to 30 seconds
+      </span>
+    </div>
+
     {% if usuals %}
       <div>
         <p class="mb-1.5 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Your usuals</p>

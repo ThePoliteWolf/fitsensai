@@ -2,13 +2,16 @@ import json
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
 
 from app import activities, carryover, meal_slots, reactions, services
 from app.config import Settings
 from app.deps import current_user, get_ai_limiter, get_ask_llm, get_db, get_settings
 from app.forms import items_from_form, stats_from_form, targets_from_form
+from app.llm import TranscriptionError, transcribe_with_sarvam
 from app.models import User
 from app.parser import MEAL_TEXT_LIMIT, AskLLM, ParseError, parse_meal
 from app.ratelimit import RateLimiter
@@ -17,6 +20,7 @@ from app.templating import templates
 
 router = APIRouter(dependencies=[Depends(current_user)])
 USUAL_CHIPS = 6
+RECORDING_SIZE_LIMIT = 8 * 1024 * 1024
 
 
 def _home_url(day: date) -> str:
@@ -80,6 +84,27 @@ def home(
         "tz": settings.timezone,
     }
     return templates.TemplateResponse(request, "home.html", context)
+
+
+@router.post("/transcribe", response_class=JSONResponse)
+async def transcribe(request: Request, settings: Settings = Depends(get_settings)):
+    async with request.form(max_files=1, max_fields=0) as form:
+        upload = form.get("audio")
+        if not isinstance(upload, UploadFile):
+            return JSONResponse({"error": "Choose a recording first."}, status_code=400)
+        audio = await upload.read(RECORDING_SIZE_LIMIT + 1)
+    if not audio:
+        return JSONResponse({"error": "The recording was empty. Try recording again."}, status_code=400)
+    if len(audio) > RECORDING_SIZE_LIMIT:
+        return JSONResponse({"error": "That recording is too large. Try a shorter recording."}, status_code=413)
+    try:
+        transcript = await run_in_threadpool(
+            transcribe_with_sarvam, settings, audio, upload.filename or "meal.webm",
+            upload.content_type or "",
+        )
+    except TranscriptionError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=exc.status_code)
+    return JSONResponse({"transcript": transcript})
 
 
 @router.post("/parse", response_class=HTMLResponse)

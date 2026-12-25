@@ -216,3 +216,105 @@ document.addEventListener('click', function (event) {
   button.setAttribute('aria-expanded', String(open));
   panel.hidden = !open;
 });
+
+
+const recordButton = $('#record-meal');
+if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) {
+  const recordStatus = $('#record-status');
+  const recordLabel = $('#record-label');
+  const textField = $('#text');
+  let recorder;
+  let stream;
+  let stopTimer;
+
+  const releaseMicrophone = () => {
+    clearTimeout(stopTimer);
+    if (stream) stream.getTracks().forEach((track) => track.stop());
+    stream = undefined;
+    recorder = undefined;
+    recordButton.setAttribute('aria-pressed', 'false');
+    recordLabel.textContent = 'Record meal';
+  };
+
+  recordButton.addEventListener('click', async () => {
+    if (recorder?.state === 'recording') {
+      recordButton.disabled = true;
+      recorder.stop();
+      return;
+    }
+    recordButton.disabled = true;
+    recordStatus.textContent = 'Waiting for microphone access…';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferredType = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']
+        .find((type) => MediaRecorder.isTypeSupported(type));
+      recorder = preferredType ? new MediaRecorder(stream, { mimeType: preferredType }) : new MediaRecorder(stream);
+      const chunks = [];
+      let recordingFailed = false;
+      recorder.addEventListener('dataavailable', (event) => {
+        if (event.data.size) chunks.push(event.data);
+      });
+      recorder.addEventListener('error', () => {
+        recordingFailed = true;
+        releaseMicrophone();
+        recordButton.disabled = false;
+        recordStatus.textContent = 'Recording failed. Check your microphone and try again.';
+      }, { once: true });
+      recorder.addEventListener('stop', async () => {
+        if (recordingFailed) return;
+        const blob = new Blob(chunks, { type: recorder.mimeType || chunks[0]?.type });
+        releaseMicrophone();
+        if (!blob.size) {
+          recordStatus.textContent = 'No audio was recorded. Try again.';
+          recordButton.disabled = false;
+          return;
+        }
+        recordButton.disabled = true;
+        recordStatus.textContent = 'Transcribing…';
+        const form = new FormData();
+        const extension = blob.type.includes('mp4') ? 'm4a' : 'webm';
+        form.append('audio', blob, `meal.${extension}`);
+        try {
+          const response = await fetch('/transcribe', { method: 'POST', body: form });
+          if (response.redirected) throw new Error('Sign in again to use voice logging.');
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || typeof result.transcript !== 'string') {
+            throw new Error(result.error || result.detail || 'Transcription failed. Try recording again.');
+          }
+          const description = [textField.value.trim(), result.transcript.trim()].filter(Boolean).join(' ');
+          if (description.length > textField.maxLength) {
+            throw new Error('Shorten your meal description before adding another recording.');
+          }
+          textField.value = description;
+          textField.dispatchEvent(new Event('input', { bubbles: true }));
+          textField.focus();
+          recordStatus.textContent = 'Transcript ready. Edit it, then work out the macros.';
+        } catch (error) {
+          recordStatus.textContent = error.message || 'Could not transcribe. Try again.';
+        } finally {
+          recordButton.disabled = false;
+        }
+      }, { once: true });
+      recorder.start();
+      recordButton.disabled = false;
+      recordButton.setAttribute('aria-pressed', 'true');
+      recordLabel.textContent = 'Stop recording';
+      recordStatus.textContent = 'Listening… recording stops after 30 seconds.';
+      stopTimer = setTimeout(() => {
+        if (recorder?.state === 'recording') {
+          recordButton.disabled = true;
+          recorder.stop();
+        }
+      }, 30000);
+    } catch (error) {
+      releaseMicrophone();
+      recordButton.disabled = false;
+      recordStatus.textContent = error.name === 'NotAllowedError'
+        ? 'Allow microphone access in your browser, then try again.'
+        : 'Could not start the microphone. Check browser permissions and try again.';
+    }
+  });
+} else if (recordButton) {
+  recordButton.disabled = true;
+  $('#record-status').textContent = 'Audio recording is not supported in this browser.';
+}
