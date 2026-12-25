@@ -183,6 +183,13 @@ document.addEventListener('htmx:afterSwap', function (event) {
 // otherwise clearing three meals would mean reopening the list three times.
 const KEEP_MEALS_OPEN_KEY = 'fitsensai-meals-open-once';
 
+// <form data-confirm="Delete this meal?"> asks first. (The security policy blocks inline onsubmit="" handlers.)
+// Plain forms only: htmx forms should use hx-confirm. Must stay above the listener below, which skips cancelled submits.
+document.addEventListener('submit', function (event) {
+  const question = event.target.dataset && event.target.dataset.confirm;
+  if (question && !window.confirm(question)) event.preventDefault();
+});
+
 document.addEventListener('submit', function (event) {
   if (event.defaultPrevented) return;  // the person answered "Cancel" to the delete confirmation
   if (!event.target.matches || !event.target.matches('[data-keep-meals-open]')) return;

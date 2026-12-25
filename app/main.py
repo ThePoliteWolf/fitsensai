@@ -14,6 +14,7 @@ from app.keepalive import keep_awake_lifespan
 from app.llm import make_meal_asker
 from app.parser import AskLLM
 from app.ratelimit import RateLimiter
+from app.security_headers import SecurityHeaders
 from app.templating import BASE_DIR
 
 logger = logging.getLogger("uvicorn.error")  # shows up in Render's log
@@ -67,6 +68,7 @@ def create_app(
         same_site="lax",
         https_only=settings.cookie_secure,
     )
+    app.add_middleware(SecurityHeaders, https=settings.cookie_secure)
     app.include_router(auth.router)
     if settings.dev_login_enabled:  # the route doesn't even exist in a real deployment
         app.include_router(auth.dev_router)

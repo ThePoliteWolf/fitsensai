@@ -25,8 +25,9 @@ def test_the_login_page_is_themed_too(client):
 
 
 def test_tailwind_dark_variants_follow_the_class_not_just_the_device(logged_in):
-    html = logged_in.get("/").text
-    assert "darkMode: 'class'" in html
+    css = logged_in.get("/static/tailwind.css").text
+    assert ":is(.dark *)" in css  # dark: classes switch on with the class theme.js puts on <html>...
+    assert "prefers-color-scheme" not in css  # ...not only with the device setting
 
 
 def test_the_home_page_has_a_quick_toggle_and_the_account_page_has_all_three_choices(logged_in):

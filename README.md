@@ -42,7 +42,9 @@ Create a web application OAuth client in Google Cloud and configure its consent 
 
 ## Deployment
 
-The app uses FastAPI, HTMX and SQLAlchemy. The included [Render blueprint](render.yaml) installs [the pinned dependencies](requirements.txt), starts Uvicorn, enables secure cookies and generates a session secret.
+The app uses FastAPI, HTMX, Tailwind CSS and SQLAlchemy. The included [Render blueprint](render.yaml) installs [the pinned dependencies](requirements.txt), starts Uvicorn, enables secure cookies and generates a session secret.
+
+Every script and stylesheet is served by the app itself, and a strict Content-Security-Policy blocks anything else (see [security_headers.py](app/security_headers.py)). Tailwind is compiled ahead of time: after adding or changing classes, run `scripts/build_css.sh` (needs Node.js) and commit `app/static/tailwind.css`. The tests fail if the committed CSS is out of date.
 
 1. Provision PostgreSQL, for example on Neon, and set `DATABASE_URL` to its direct connection string.
 2. Create a Render service from the blueprint. Set `PUBLIC_URL` to its assigned HTTPS URL and register that URL with `/auth/google/callback` appended in your Google OAuth client. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.

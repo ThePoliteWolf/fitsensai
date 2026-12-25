@@ -17,40 +17,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',  // theme.js adds/removes the `dark` class on <html>
-      theme: { extend: {
-        fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
-        // The palette lives in app.css (--brand-*). Re-theme the whole site by editing it there.
-        colors: { brand: Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
-          .map((shade) => [shade, `rgb(var(--brand-${shade}) / <alpha-value>)`])) },
-      } },
-    };
-  </script>
-  <style type="text/tailwindcss">
-    @layer components {
-      .card { @apply rounded-3xl bg-white p-5 shadow-lg shadow-brand-900/5 ring-1 ring-brand-900/5 dark:bg-slate-800/60 dark:shadow-none dark:ring-white/10; }
-      /* 16px text on inputs stops iOS Safari zooming the page on focus. */
-      .field { @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base shadow-sm placeholder:text-slate-500
-               focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30
-               dark:border-slate-600 dark:bg-slate-900 dark:placeholder:text-slate-400; }
-      .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-base font-semibold transition
-             active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2
-             disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-900; }
-      .btn-primary { @apply btn w-full bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-md shadow-brand-600/25 hover:from-brand-700 hover:to-brand-800; }
-      .btn-secondary { @apply btn bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600; }
-      .btn-icon { @apply inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition
-             hover:bg-slate-900/5 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500
-             dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white; }
-      .chip { @apply inline-flex min-h-9 items-center rounded-full bg-brand-50 px-3.5 text-sm font-medium text-brand-800 ring-1 ring-brand-600/10 transition
-             hover:bg-brand-100 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500
-             dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-400/20 dark:hover:bg-brand-500/20; }
-      .label { @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300; }
-    }
-  </style>
-  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  {# Built from tailwind.input.css by scripts/build_css.sh. Every script and style is served from this site
+     (see security_headers.py), so a hacked CDN can't run code on people's health data. #}
+  <link rel="stylesheet" href="{{ asset('tailwind.css') }}">
+  {# The loading states use group-[.htmx-request] classes, so htmx's own injected <style> isn't needed. #}
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+  <script src="{{ asset('vendor/htmx-2.0.4.min.js') }}"></script>
   <link rel="stylesheet" href="{{ asset('app.css') }}">
   <script src="{{ asset('app.js') }}" defer></script>
 </head>

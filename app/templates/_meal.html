@@ -9,7 +9,7 @@
     </div>
     <div class="flex shrink-0 items-center gap-0.5">
       <p class="text-lg font-bold tabular-nums">{{ meal.calories | kcal }}<span class="ml-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">kcal</span></p>
-      <form method="post" action="/meals/{{ meal.id }}/delete" data-keep-meals-open onsubmit="return confirm('Delete this meal?')">
+      <form method="post" action="/meals/{{ meal.id }}/delete" data-keep-meals-open data-confirm="Delete this meal?">
         <input type="hidden" name="day" value="{{ day }}">
         <button class="btn-icon -mr-2 h-10 w-10" aria-label="Delete meal: {{ meal.raw_text }}">{{ icon("trash", "h-[18px] w-[18px]") }}</button>
       </form>
