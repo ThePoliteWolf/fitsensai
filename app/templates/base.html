@@ -25,6 +25,7 @@
   <script src="{{ asset('vendor/htmx-2.0.4.min.js') }}"></script>
   <link rel="stylesheet" href="{{ asset('app.css') }}">
   <script src="{{ asset('app.js') }}" defer></script>
+  {% block extra_head %}{% endblock %}
 </head>
 <body class="min-h-screen bg-gradient-to-b from-brand-50 via-slate-50 to-slate-50 font-sans text-slate-900 antialiased
              dark:from-brand-950 dark:via-slate-950 dark:to-slate-950 dark:text-slate-100">

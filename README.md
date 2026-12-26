@@ -18,10 +18,23 @@ FitSensAI then **answers out loud in the language you spoke**: what it heard, ro
 
 - **Nutrition goals.** Set daily targets and follow your calorie and macro totals as you log meals. Optional calorie carry-over adjusts the next day’s calorie target.
 - **Meal coach.** Choose Veg, Veg + egg, or Non-veg. Sarvam 105B ranks meal ideas from a diet-filtered catalog using your saved meals and remaining daily targets.
+- **Workout planner.** Create a strength routine, follow it with a rest timer or log the exercises you completed on your own.
 - **Activity.** Log an exercise and its duration for a calorie-burn estimate, or enter the reading from your watch. The Activity section displays these calories separately from your food target.
 - **Progress.** Record weigh-ins, view your weight trend and see 14 days of calorie intake. After you log at least three of the last seven completed days, the Progress page compares your average intake with your target.
 
 Each account has its own log, goals and saved foods. In **Account**, you can change the theme, turn off Hinglish meal reactions or delete your data.
+
+## Plan or log a workout
+
+Open **Workout** and pick up to two muscle groups, your equipment, experience and time. You can also type or record “Aaj chest aur triceps, full gym, 30 minutes.” Review the transcript, tap **Apply**, check the settings and select **Create my workout**. Sarvam 105B selects exercises from a local catalog. The server checks the selections, exclusions, sets, reps and estimated duration.
+
+Tap an exercise for a form cue, available images or video, and **Listen** in your preferred language. You can swap exercises and save a routine. Matching saved routines are reused automatically. Choose **New variation** to request another plan.
+
+- **Start workout** tracks completed sets and rest breaks. End the session to review and save your work.
+- **Log completed workout** lets you check off exercises and edit sets, reps and minutes without starting a timer.
+- **Already trained? Quick log** lets you enter a session from scratch. Review it before saving to Activity. You can edit it later or export completed exercises as CSV.
+
+Set `SARVAM_API_KEY` for voice, planning and spoken cues, even if meals use Gemini. Manual logging, browsing the exercise library and training from saved routines work without AI calls. The [exercise media and credits](app/static/exercises/CREDITS.md) ship with the app. Images and videos are served locally.
 
 ## Languages
 

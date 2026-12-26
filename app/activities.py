@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app import services, weights
 from app.models import Activity
@@ -112,6 +112,7 @@ def total_burned(activities: Iterable[Activity]) -> int:
 
 
 def day_summary(session: Session, owner: str, day: date) -> DaySummary:
-    stmt = select(Activity).where(Activity.owner == owner, Activity.day == day).order_by(Activity.id)
+    stmt = (select(Activity).options(selectinload(Activity.workout))
+            .where(Activity.owner == owner, Activity.day == day).order_by(Activity.id))
     items = list(session.scalars(stmt))
     return DaySummary(items, total_burned(items), body_weight(session, owner))

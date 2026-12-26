@@ -102,12 +102,12 @@ def make_gemini_asker(settings: Settings):
 
 
 SARVAM_ERRORS = {
-    400: "Sarvam couldn't process the meal request. Try a simpler description.",
+    400: "Sarvam couldn't process the request. Try a simpler description.",
     401: "Sarvam authentication failed. Check the configured API key.",
     402: "The Sarvam account needs more credits. Check its balance in Indus.",
     403: "Sarvam denied access. Check the API key and its model access in Indus.",
     404: "The selected Sarvam model isn't available. Check SARVAM_MODEL.",
-    413: "The meal description is too large for Sarvam. Try logging it in smaller parts.",
+    413: "The description is too large for Sarvam. Try logging it in smaller parts.",
     429: "Sarvam's rate limit was reached. Try again in a minute.",
     500: "Sarvam had a server error. Try again in a moment.",
     502: "Sarvam is temporarily unavailable. Try again in a moment.",
@@ -154,7 +154,7 @@ def make_sarvam_asker(settings: Settings) -> AskLLM:
         except (ValueError, KeyError, IndexError, TypeError) as exc:
             raise ParseError("Sarvam sent back an unreadable reply. Try rephrasing.") from exc
         if finish_reason == "length":
-            raise ParseError("Sarvam's reply was cut short. Try logging the meal in smaller parts.")
+            raise ParseError("Sarvam's reply was cut short. Try a shorter description.")
         if not isinstance(content, str) or not content.strip():
             raise ParseError("Sarvam sent back an empty reply. Try rephrasing.")
         return content

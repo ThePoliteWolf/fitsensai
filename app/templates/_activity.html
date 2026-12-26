@@ -4,7 +4,7 @@
   <h2 id="activity-title" class="flex items-baseline justify-between px-1">
     <span class="text-lg font-semibold">Activity</span>
     <span class="text-sm text-slate-500 dark:text-slate-400">
-      {% if activity.items %}{{ activity.burned | kcal }} kcal burned{% else %}nothing logged{% endif %}
+      {% if activity.burned %}{{ activity.burned | kcal }} kcal burned{% elif activity.items %}Logged{% else %}nothing logged{% endif %}
     </span>
   </h2>
 
@@ -12,11 +12,11 @@
     {% set type = ACTIVITY_TYPES[item.kind] %}
     <article class="card flex items-center justify-between gap-3 !p-4">
       <div class="min-w-0">
-        <p class="font-medium leading-snug">{{ type.label }}</p>
-        <p class="text-sm text-slate-500 dark:text-slate-400">{{ item.minutes }} min</p>
+        <p class="font-medium leading-snug">{% if item.workout %}<a class="underline" href="/workouts?activity={{ item.id }}">{{ item.workout.name }}</a>{% else %}{{ type.label }}{% endif %}</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">{{ item.minutes }} min{% if item.workout %} · {{ item.workout.moves | length }} exercises{% endif %}</p>
       </div>
       <div class="flex shrink-0 items-center gap-0.5">
-        <p class="text-lg font-bold tabular-nums">{{ item.calories | kcal }}<span class="ml-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">kcal burned</span></p>
+        <p class="text-lg font-bold tabular-nums">{% if item.calories %}{{ item.calories | kcal }}<span class="ml-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">kcal burned</span>{% else %}<span class="text-sm">Burn unknown</span>{% endif %}</p>
         <form hx-post="/activities/{{ item.id }}/delete" hx-target="#activity" hx-swap="outerHTML" hx-confirm="Delete this activity?">
           <input type="hidden" name="day" value="{{ day }}">
           <button class="btn-icon -mr-2 h-10 w-10" aria-label="Delete activity: {{ type.label }}, {{ item.minutes }} minutes">{{ icon("trash", "h-[18px] w-[18px]") }}</button>
