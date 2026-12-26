@@ -34,6 +34,11 @@ def get_ai_limiter(request: Request) -> RateLimiter:
     return request.app.state.ai_limiter
 
 
+def get_speech_clips(request: Request) -> dict[tuple[str, str], bytes]:
+    """Spoken meal ideas already made, by (meal ID, Sarvam language code). See coach_web.listen."""
+    return request.app.state.speech_clips
+
+
 def session_user(request: Request, session: Session) -> User | None:
     """Whoever this browser's session cookie names, without any checks. Use `current_user` to protect a page."""
     user_id = request.session.get("user_id")

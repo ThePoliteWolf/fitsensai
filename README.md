@@ -15,7 +15,7 @@ With Sarvam configured, use **Record meal** to dictate a meal. **Stop & review**
 ## What you can track
 
 - **Nutrition goals.** Set daily targets and follow your calorie and macro totals as you log meals. Optional calorie carry-over adjusts the next day’s calorie target.
-- **Meal coach.** Choose Veg, Veg + egg, or Non-veg. Sarvam 105B ranks meal ideas from a diet-filtered catalog using your saved meals and remaining daily targets.
+- **Meal coach.** Choose Veg, Veg + egg, or Non-veg. Sarvam 105B ranks meal ideas from a diet-filtered catalog using your saved meals and remaining daily targets. Choose **Listen** to hear the ideas read aloud in English or any of the 10 languages below.
 - **Activity.** Log an exercise and its duration for a calorie-burn estimate, or enter the reading from your watch. The Activity section displays these calories separately from your food target.
 - **Progress.** Record weigh-ins, view your weight trend and see 14 days of calorie intake. After you log at least three of the last seven completed days, the Progress page compares your average intake with your target.
 
@@ -29,6 +29,7 @@ Log meals in English or any of these 10 Indian languages, in their own script, i
 
 - **Speaking:** Saaras v4 detects the language by itself, so there is no language picker.
 - **Typing:** Sarvam 105B reads the meal in any of these languages. It always returns English dish names (“Sambar”, “Machher jhol”), so a food you saved once matches whichever language you log it in next time.
+- **Listening:** the coach reads its meal ideas aloud in the language you pick. Sarvam Translate writes each idea in that language and Bulbul v4 speaks it. Each idea is made once per language and then kept, so replaying it doesn't call Sarvam again.
 
 To check all ten against the live Sarvam API with one sample meal each (10 small requests, a few paise), run:
 
@@ -80,7 +81,7 @@ Every script and stylesheet is served by the app itself, and a strict Content-Se
 
 1. Provision PostgreSQL, for example on Neon, and set `DATABASE_URL` to its direct connection string.
 2. Create a Render service from the blueprint. Set `PUBLIC_URL` to its assigned HTTPS URL and register that URL with `/auth/google/callback` appended in your Google OAuth client. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
-3. Supply `SARVAM_API_KEY` in the Render dashboard. The blueprint selects Sarvam 105B for meal estimates and Saaras v4 for recordings.
+3. Supply `SARVAM_API_KEY` in the Render dashboard. The blueprint selects Sarvam 105B for meal estimates and Saaras v4 for recordings. The same key covers Sarvam Translate and Bulbul v4 for the coach's **Listen** button.
 4. Open the service URL and sign in. The blueprint calls the app's public `/healthz` endpoint every 10 minutes while the app is running. Set `KEEP_AWAKE_MINUTES=0` to let the service sleep when idle.
 
 Set `ALLOWED_EMAILS` to a comma-separated invite list to restrict sign-ups. The login page also has **Try it as a guest** for people who don't want to sign in (judges, say): a guest visit and all its data are deleted after `GUEST_HOURS` (default 24; 0 switches guests off), at most `MAX_GUESTS` (default 50) can exist at once, and guests ignore `ALLOWED_EMAILS` and `MAX_USERS`. Guests share the same hourly AI limits, including the app-wide cap. Use `MAX_USERS` to cap accounts and `AI_LOOKUPS_PER_HOUR` to set each person’s separate hourly limits for macro estimates, voice transcriptions, and coach requests. `AI_LOOKUPS_PER_HOUR_TOTAL` (default 150) caps AI requests per hour for everyone together, which limits how much of your Sarvam credit can be spent in an hour.

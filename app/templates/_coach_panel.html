@@ -48,8 +48,23 @@
           <h2 id="suggestions-title" class="text-lg font-semibold">Meal ideas</h2>
           <p class="text-xs text-slate-600 dark:text-slate-400">Estimates for these portions. Ingredients and cooking methods can change the numbers.</p>
         </div>
+        {# app.js plays each idea in turn from /coach/listen/<id>: Sarvam Translate, then Bulbul. #}
+        <div class="card flex flex-wrap items-end gap-3" data-listen-panel>
+          <div class="min-w-40 flex-1">
+            <label for="listen-language" class="label">Listen in</label>
+            <select id="listen-language" class="field" data-listen-language>
+              {% for language in SPOKEN_LANGUAGES %}
+                <option value="{{ language.sarvam }}" lang="{{ language.html }}">{{ language.native }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="button" class="btn-secondary" data-listen aria-describedby="listen-status">
+            {{ icon("speaker") }} <span data-listen-label>Listen</span>
+          </button>
+          <p id="listen-status" role="status" class="w-full text-sm text-slate-600 empty:hidden dark:text-slate-300" data-listen-status></p>
+        </div>
         {% for meal in options %}
-          <article class="card space-y-2">
+          <article class="card space-y-2" data-meal-id="{{ meal.id }}">
             <h3 class="font-semibold">{{ meal.name }}</h3>
             <p class="text-sm text-slate-600 dark:text-slate-300">{{ meal.portion }}</p>
             <p class="text-sm font-medium tabular-nums text-brand-800 dark:text-brand-300">

@@ -167,10 +167,16 @@ def make_meal_asker(settings: Settings) -> AskLLM:
     return make_gemini_asker(settings)
 
 
-class TranscriptionError(Exception):
+class SarvamSpeechError(Exception):
+    """A Sarvam speech call failed. `str(error)` is safe to show people; `status_code` is what the app answers with."""
+
     def __init__(self, message: str, status_code: int = 502):
         super().__init__(message)
         self.status_code = status_code
+
+
+class TranscriptionError(SarvamSpeechError):
+    """Saaras couldn't turn a recording into text."""
 
 
 def transcribe_with_sarvam(settings: Settings, audio: bytes, filename: str, content_type: str) -> str:

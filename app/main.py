@@ -62,6 +62,7 @@ def create_app(
         GoogleClient(settings.google_client_id, settings.google_client_secret) if settings.google_configured else None
     )
     app.state.ai_limiter = RateLimiter(settings.ai_lookups_per_hour, total_limit=settings.ai_lookups_per_hour_total)
+    app.state.speech_clips = {}
 
     app.add_middleware(
         SessionMiddleware,
