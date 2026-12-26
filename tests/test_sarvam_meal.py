@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from app import llm
 from app.config import Settings
+from app.languages import INDIAN_LANGUAGES
 from app.main import create_app
 from app.parser import MEAL_TEXT_LIMIT, ParseError
 from scripts.check_languages import SAMPLE_MEALS, describe
@@ -142,6 +143,16 @@ def test_gemini_selection_still_works(monkeypatch):
 
 
 # --- Indian languages (live check: python -m scripts.check_languages) ---
+
+def test_every_supported_language_has_a_sample_meal_and_is_listed_on_both_pages(client):
+    assert set(SAMPLE_MEALS) == {language.name for language in INDIAN_LANGUAGES}
+    sign_in_page = client.get("/login").text
+    home = sign_in(client).get("/").text
+    for language in INDIAN_LANGUAGES:
+        named = f'<span lang="{language.html}">{language.native}</span>'
+        assert named in sign_in_page and named in home, language.name
+    assert "English or 10 Indian languages" in sign_in_page
+    assert 'ਪੰਜਾਬੀ</span> or <span lang="or">ଓଡ଼ିଆ</span>.' in home  # reads as a sentence
 
 @pytest.mark.parametrize("language, meal", SAMPLE_MEALS.items())
 def test_a_meal_in_each_checked_language_reaches_sarvam_unchanged(monkeypatch, sarvam_settings, language, meal):

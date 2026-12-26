@@ -6,6 +6,8 @@
 
 FitSensAI helps you track meals, activity and progress toward your nutrition goals. Describe an Indian meal in English or your own language, typed or spoken, using familiar portions like a roti, a katori or a glass.
 
+**Works in English and 10 Indian languages:** Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia. [See a real run in all ten](#languages).
+
 For example, enter **“2 roti, 1 katori dal tadka and a glass of lassi.”** FitSensAI estimates calories, protein, carbs and fat for each item. Adjust the portions or numbers, then choose **Add to log** to update your daily totals. Select **Remember my numbers** to reuse your estimate the next time you log that food.
 
 With Sarvam configured, use **Record meal** to dictate a meal. **Stop & review** opens the macro estimates and the Saaras transcript. Choose **Edit description** to correct the text and get new estimates, or **Add to log** to save. Your browser needs microphone access on HTTPS or localhost.
@@ -34,7 +36,20 @@ To check all ten against the live Sarvam API with one sample meal each (10 small
 uv run python -m scripts.check_languages
 ```
 
-It prints what FitSensAI would log for each language, for example *“மூன்று இட்லி, ஒரு கிண்ணம் சாம்பார்…”* (Tamil) → idli, sambar and coconut chutney with their macros.
+It prints what FitSensAI would log for each language. This is the output of a real run on 26 December 2026 (estimates can vary a little from run to run):
+
+| Language | Typed | Logged by FitSensAI |
+| --- | --- | --- |
+| Hindi | दो रोटी, एक कटोरी दाल और एक गिलास छाछ | 2 piece Roti (200 kcal), 1 katori Dal (150 kcal), 1 glass Chaas (40 kcal) |
+| Bengali | এক প্লেট ভাত, মাছের ঝোল আর একটা সেদ্ধ ডিম | 1 plate Cooked rice (150 kcal), 1 plate Machher jhol (90 kcal), 1 piece Boiled egg (78 kcal) |
+| Tamil | மூன்று இட்லி, ஒரு கிண்ணம் சாம்பார் மற்றும் தேங்காய் சட்னி | 3 piece Idli (360 kcal), 1 katori Sambar (120 kcal), 1 katori Coconut chutney (210 kcal) |
+| Telugu | రెండు దోశలు, అల్లం పచ్చడి మరియు ఒక కప్పు కాఫీ | 2 piece Dosa (320 kcal), 1 katori Ginger chutney (60 kcal), 1 cup Coffee (45 kcal) |
+| Kannada | ಒಂದು ಪ್ಲೇಟ್ ಬಿಸಿಬೇಳೆಬಾತ್ ಮತ್ತು ಒಂದು ಲೋಟ ಮಜ್ಜಿಗೆ | 1 plate Bisi bele bath (280 kcal), 1 glass Majjige (72 kcal) |
+| Malayalam | രണ്ട് അപ്പവും ഒരു പാത്രം മുട്ടക്കറിയും | 2 piece Appam (200 kcal), 1 bowl Egg curry (180 kcal) |
+| Marathi | एक प्लेट पोहे आणि एक कप चहा | 1 plate Poha (280 kcal), 1 cup Tea with milk and sugar (70 kcal) |
+| Gujarati | બે થેપલા, એક વાટકી દહીં અને એક કપ ચા | 2 piece Thepla (440 kcal), 1 katori Dahi (75 kcal), 1 cup Chaa (80 kcal) |
+| Punjabi | ਦੋ ਆਲੂ ਪਰਾਠੇ ਅਤੇ ਇੱਕ ਗਲਾਸ ਲੱਸੀ | 2 piece Aloo paratha (400 kcal), 1 glass Lassi (120 kcal) |
+| Odia | ଗୋଟିଏ ପ୍ଲେଟ ପଖାଳ ଭାତ ଓ ଆଳୁ ଭଜା | 1 plate Pakhala bhata (260 kcal), 1 plate Aloo bhaja (180 kcal) |
 
 ## Run locally
 

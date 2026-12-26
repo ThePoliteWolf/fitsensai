@@ -1,4 +1,11 @@
-{# Small shared UI pieces: icons and the segmented (pill) radio control. #}
+{# Small shared UI pieces: icons, the language list and the segmented (pill) radio control. #}
+
+{# "हिंदी, বাংলা, … ਪੰਜਾਬੀ or ଓଡ଼ିଆ" from app/languages.py. lang= on each name lets screen readers pronounce it (WCAG 3.1.2). #}
+{% macro language_names() -%}
+  {%- for language in INDIAN_LANGUAGES -%}
+    {{- " or " if loop.last else (", " if not loop.first) -}}<span lang="{{ language.html }}">{{ language.native }}</span>
+  {%- endfor -%}
+{%- endmacro %}
 
 {% macro icon(name, cls="h-5 w-5") %}
 <svg class="{{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"

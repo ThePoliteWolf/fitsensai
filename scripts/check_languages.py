@@ -1,6 +1,6 @@
-"""Sends one sample meal in each of ten Indian languages to Sarvam 105B and prints what FitSensAI would log.
+"""Sends one sample meal in each Indian language FitSensAI supports to Sarvam 105B and prints what it would log.
 
-These are the ten Indian languages FitSensAI supports for typed meals. Saaras hears more (22) when you speak.
+The languages come from app/languages.py. Saaras hears more (22) when you speak.
 Uses SARVAM_API_KEY from .env and makes ten small requests (a few paise in total).
 
 Run from the project folder:  .venv/bin/python -m scripts.check_languages
@@ -10,10 +10,11 @@ It prints a Markdown table you can paste into the README or a progress update, a
 import sys
 
 from app.config import Settings
+from app.languages import INDIAN_LANGUAGES
 from app.llm import make_sarvam_asker
 from app.parser import ParseError, parse_meal
 
-SAMPLE_MEALS = {
+SAMPLE_MEALS = {  # one per language in app/languages.py (a test checks none is missing)
     "Hindi": "दो रोटी, एक कटोरी दाल और एक गिलास छाछ",
     "Bengali": "এক প্লেট ভাত, মাছের ঝোল আর একটা সেদ্ধ ডিম",
     "Tamil": "மூன்று இட்லி, ஒரு கிண்ணம் சாம்பார் மற்றும் தேங்காய் சட்னி",
@@ -41,10 +42,11 @@ def main() -> int:
     ask = make_sarvam_asker(Settings())
     print("| Language | Typed | Logged by FitSensAI |\n| --- | --- | --- |")
     all_ok = True
-    for language, meal in SAMPLE_MEALS.items():
+    for language in INDIAN_LANGUAGES:
+        meal = SAMPLE_MEALS[language.name]
         ok, logged = describe(meal, ask)
         all_ok = all_ok and ok
-        print(f"| {language} | {meal} | {logged} |", flush=True)
+        print(f"| {language.name} | {meal} | {logged} |", flush=True)
     return 0 if all_ok else 1
 
 

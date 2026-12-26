@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icon %}
+{% from "_ui.html" import icon, language_names %}
 {% block title %}Sign in · FitSensAI{% endblock %}
 {% block content %}
 <div class="pt-16 text-center">
@@ -8,6 +8,11 @@
   </div>
   <h1 class="mt-5 text-3xl font-bold tracking-tight">FitSensAI</h1>
   <p class="mt-1 text-slate-500 dark:text-slate-400">Your Personal Health Companion.</p>
+  {# Said up front, so someone opening the link sees what it does before deciding to sign in. #}
+  <p id="languages" class="mx-auto mt-4 max-w-sm text-sm text-slate-600 dark:text-slate-300">
+    Log Indian meals by typing or speaking in English or {{ INDIAN_LANGUAGES | length }} Indian languages:
+    {{ language_names() }}.
+  </p>
 </div>
 
 <div class="card space-y-4">

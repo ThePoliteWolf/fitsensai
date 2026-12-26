@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icon, theme_toggle %}
+{% from "_ui.html" import icon, language_names, theme_toggle %}
 {% block content %}
 <header class="flex items-center justify-between">
   <div>
@@ -50,11 +50,8 @@
   <form id="composer" hx-post="/parse" hx-target="#review-body" hx-swap="innerHTML" hx-disabled-elt="find [data-send], find #record-meal" hx-sync="this:drop" class="group space-y-3">
     <input type="hidden" name="day" value="{{ day }}">
     <label for="text" class="block text-base font-semibold">What did you eat?</label>
-    {# lang= on each name lets screen readers pronounce it (WCAG 3.1.2). The list matches scripts/check_languages.py. #}
     <p id="text-languages" class="text-sm text-slate-600 dark:text-slate-300">
-      Type or say it in English or your own language: <span lang="hi">हिंदी</span>, <span lang="bn">বাংলা</span>,
-      <span lang="ta">தமிழ்</span>, <span lang="te">తెలుగు</span>, <span lang="kn">ಕನ್ನಡ</span>, <span lang="ml">മലയാളം</span>,
-      <span lang="mr">मराठी</span>, <span lang="gu">ગુજરાતી</span>, <span lang="pa">ਪੰਜਾਬੀ</span> or <span lang="or">ଓଡ଼ିଆ</span>.
+      Type or say it in English or your own language: {{ language_names() }}.
     </p>
     <div id="meal-field" class="rounded-2xl border border-slate-200 bg-white shadow-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/30 data-[recording]:border-rose-400 dark:border-slate-600 dark:bg-slate-900 dark:data-[recording]:border-rose-500">
       <textarea id="text" name="text" rows="2" maxlength="{{ meal_text_limit }}" required data-draft enterkeyhint="send"
