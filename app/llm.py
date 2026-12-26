@@ -2,6 +2,7 @@
 
 import logging
 import time
+from dataclasses import dataclass
 
 import httpx
 
@@ -179,7 +180,16 @@ class TranscriptionError(SarvamSpeechError):
     """Saaras couldn't turn a recording into text."""
 
 
-def transcribe_with_sarvam(settings: Settings, audio: bytes, filename: str, content_type: str) -> str:
+@dataclass(frozen=True)
+class Transcript:
+    """What Saaras heard, in the speaker's own script, and the language it thinks they spoke."""
+
+    text: str
+    language_code: str | None = None  # a Sarvam code such as "gu-IN"; Saaras knows more languages than Bulbul speaks
+    language_confidence: float | None = None  # 0 to 1
+
+
+def transcribe_with_sarvam(settings: Settings, audio: bytes, filename: str, content_type: str) -> Transcript:
     """Transcribe one short browser recording with Saaras."""
     api_key = settings.sarvam_api_key.strip()
     if not api_key:
@@ -216,9 +226,15 @@ def transcribe_with_sarvam(settings: Settings, audio: bytes, filename: str, cont
         message = messages.get(status, "Saaras returned an error. Try recording again.")
         raise TranscriptionError(message, status if status in {400, 413, 429, 503} else 502)
     try:
-        transcript = response.json()["transcript"]
+        reply = response.json()
+        transcript = reply["transcript"]
     except (ValueError, KeyError, TypeError) as exc:
         raise TranscriptionError("Saaras sent back an unreadable reply. Try recording again.") from exc
     if not isinstance(transcript, str) or not transcript.strip():
         raise TranscriptionError("I couldn't hear any words. Try recording again.", 422)
-    return transcript.strip()
+    code, confidence = reply.get("language_code"), reply.get("language_probability")
+    return Transcript(
+        transcript.strip(),
+        code if isinstance(code, str) else None,
+        float(confidence) if isinstance(confidence, int | float) and not isinstance(confidence, bool) else None,
+    )

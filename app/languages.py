@@ -1,7 +1,7 @@
 """The languages FitSensAI understands and speaks, in one place.
 
-The home page, the sign-in page, scripts/check_languages.py and the coach's Listen button all read this list,
-so they can never disagree about which languages are supported.
+The home page, the sign-in page, scripts/check_languages.py and the spoken replies after a recording (talk_back.py)
+all read this list, so they can never disagree about which languages are supported.
 """
 
 from dataclasses import dataclass
@@ -28,5 +28,5 @@ INDIAN_LANGUAGES = (
     Language("Odia", "ଓଡ଼ିଆ", "or", "od-IN"),  # Sarvam writes Odia as od-IN; HTML uses the ISO code "or"
 )
 ENGLISH = Language("English", "English", "en", "en-IN")
-SPOKEN = (ENGLISH, *INDIAN_LANGUAGES)  # what the coach can read meal ideas aloud in
+SPOKEN = (ENGLISH, *INDIAN_LANGUAGES)  # what Bulbul can answer in (see talk_back)
 BY_SARVAM_CODE = {language.sarvam: language for language in SPOKEN}

@@ -6,7 +6,7 @@ from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import account, activity_web, auth, coach_web, models, progress_web, recap_web, users, web  # noqa: F401
+from app import account, activity_web, auth, coach_web, models, progress_web, recap_web, talk_back_web, users, web  # noqa: F401
 from app.config import Settings, get_settings
 from app.db import Base, add_missing_columns, make_engine, make_session_factory
 from app.google_auth import GoogleClient
@@ -15,6 +15,7 @@ from app.llm import make_meal_asker
 from app.parser import AskLLM
 from app.ratelimit import RateLimiter
 from app.security_headers import SecurityHeaders
+from app.talk_back import Replies
 from app.templating import BASE_DIR
 
 logger = logging.getLogger("uvicorn.error")  # shows up in Render's log
@@ -62,7 +63,7 @@ def create_app(
         GoogleClient(settings.google_client_id, settings.google_client_secret) if settings.google_configured else None
     )
     app.state.ai_limiter = RateLimiter(settings.ai_lookups_per_hour, total_limit=settings.ai_lookups_per_hour_total)
-    app.state.speech_clips = {}
+    app.state.talk_back = Replies(settings.max_users + settings.max_guests)  # one reply each for everyone who can exist
 
     app.add_middleware(
         SessionMiddleware,
@@ -81,6 +82,7 @@ def create_app(
     app.include_router(progress_web.router)
     app.include_router(recap_web.router)
     app.include_router(activity_web.router)
+    app.include_router(talk_back_web.router)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict[str, str]:

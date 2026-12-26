@@ -49,6 +49,7 @@
 <section class="card" aria-label="Log food">
   <form id="composer" hx-post="/parse" hx-target="#review-body" hx-swap="innerHTML" hx-disabled-elt="find [data-send], find #record-meal" hx-sync="this:drop" class="group space-y-3">
     <input type="hidden" name="day" value="{{ day }}">
+    <input type="hidden" name="reply_language" value="" data-reply-language>
     <label for="text" class="block text-base font-semibold">What did you eat?</label>
     <p id="text-languages" class="text-sm text-slate-600 dark:text-slate-300">
       Type or say it in English or your own language: {{ language_names() }}.
@@ -60,6 +61,11 @@
                 class="block w-full resize-none rounded-t-2xl bg-transparent px-3 py-2.5 text-base placeholder:text-slate-500 focus:outline-none dark:placeholder:text-slate-400"></textarea>
       <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-2 pb-2">
         <span id="record-timer" hidden aria-hidden="true" class="mr-auto pl-1 text-xs font-semibold tabular-nums text-rose-700 dark:text-rose-300">00:00 / 00:30</span>
+        {# Shown by app.js when voice works. Remembered per device; off means no spoken replies and no Sarvam calls. #}
+        <label hidden data-talk-back-switch class="inline-flex min-h-11 cursor-pointer items-center gap-2 px-1 text-sm font-medium text-slate-700 dark:text-slate-200">
+          <input type="checkbox" checked class="h-5 w-5 rounded accent-brand-600" data-talk-back-toggle>
+          Reply out loud
+        </label>
         <button id="record-meal" type="button" disabled aria-describedby="record-status"
                 class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-50 px-3 text-sm font-semibold text-brand-800 transition hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-50 data-[recording]:bg-rose-50 data-[recording]:text-rose-800 dark:bg-brand-500/15 dark:text-brand-200 dark:hover:bg-brand-500/25 dark:data-[recording]:bg-rose-500/15 dark:data-[recording]:text-rose-200">
           <span id="record-mic">{{ icon("mic", "h-4 w-4") }}</span>

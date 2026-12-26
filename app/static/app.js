@@ -7,8 +7,8 @@
 //   5. Meals list - starts closed; stays open across a delete
 //   6. Meal reaction - the praise/roast banner after "Add to log"
 //   7. Info buttons - the small "i" next to a setting shows/hides its explanation
-//   8. Voice input - record a meal, Saaras transcribes it
-//   9. Listen - the coach reads its meal ideas aloud (Sarvam Translate + Bulbul)
+//   8. Talk-back - a spoken meal gets a spoken answer in the same language (Sarvam Translate + Bulbul)
+//   9. Voice input - record a meal, Saaras transcribes it
 // ---------------------------------------------------------------------------
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -234,7 +234,83 @@ document.addEventListener('click', function (event) {
 });
 
 
-// --- 8. Voice input --------------------------------------------------------
+// --- 8. Talk-back -----------------------------------------------------------
+// /transcribe says which language the person spoke. The composer sends it with the meal (data-reply-language), and the
+// review sheet comes back with a Hear it button for the server's reply (talk_back.py), which plays as the sheet opens.
+// One <audio> is reused because iPhones only let a tap start sound: the Record tap plays a moment of silence on it,
+// and that lets the reply, which arrives seconds later with no tap, play too.
+const TALK_BACK_KEY = 'fitsensai-talk-back';
+const TALK_BACK_FAILED = 'Couldn’t play the reply. Tap Hear it to try again.';
+const talkBackAudio = new Audio();
+const talkBackToggle = $('[data-talk-back-toggle]');
+const replyLanguageField = $('[data-reply-language]');
+
+const talkBackWanted = () => Boolean(talkBackToggle?.checked);
+const setTalkBackStatus = (message) => {
+  const status = $('[data-talk-back-status]');
+  if (status) status.textContent = message;
+};
+
+function unlockTalkBack() {
+  if (!talkBackWanted()) return;
+  talkBackAudio.src = '/static/silence.wav';
+  talkBackAudio.play().catch(() => {}); // only the permission matters, not the silence
+}
+
+function stopTalkBack() {
+  talkBackAudio.pause();
+  talkBackAudio.removeAttribute('src');
+  setTalkBackStatus('');
+}
+
+function playTalkBack(button) {
+  setTalkBackStatus('Getting the reply…');
+  talkBackAudio.src = button.dataset.talkBack;
+  talkBackAudio.play().catch((error) => { // AbortError just means something else started or stopped it
+    if (error.name === 'NotAllowedError') setTalkBackStatus('Tap Hear it to listen.');
+  });
+}
+
+// The error event says nothing useful, so ask the server why (it answers {"error": "..."}, e.g. the hourly limit).
+async function explainTalkBackFailure(url) {
+  try { return (await (await fetch(url)).json()).error || TALK_BACK_FAILED; } catch (e) { return TALK_BACK_FAILED; }
+}
+
+talkBackAudio.addEventListener('playing', () => {
+  if (talkBackAudio.getAttribute('src')?.startsWith('/talk-back/')) setTalkBackStatus('Playing the reply');
+});
+talkBackAudio.addEventListener('ended', () => setTalkBackStatus(''));
+talkBackAudio.addEventListener('error', async () => {
+  const url = talkBackAudio.getAttribute('src');
+  if (!url?.startsWith('/talk-back/')) return; // the silence, or stopped on purpose
+  const message = await explainTalkBackFailure(url);
+  if (talkBackAudio.getAttribute('src') === url) setTalkBackStatus(message);
+});
+
+if (talkBackToggle) {
+  try { talkBackToggle.checked = localStorage.getItem(TALK_BACK_KEY) !== 'off'; } catch (e) { /* private mode: on */ }
+  talkBackToggle.addEventListener('change', () => {
+    try { localStorage.setItem(TALK_BACK_KEY, talkBackToggle.checked ? 'on' : 'off'); } catch (e) { /* not remembered */ }
+    if (!talkBackToggle.checked) stopTalkBack();
+  });
+}
+// Typing means the person is reading, not listening: an edited meal is estimated without a spoken reply.
+// Only real keystrokes count; the voice code below fills the box with a synthetic input event.
+$('#text')?.addEventListener('input', (event) => {
+  if (event.isTrusted && replyLanguageField) replyLanguageField.value = '';
+});
+document.addEventListener('htmx:afterSwap', function (event) {
+  if (event.detail.target.id !== 'review-body') return;
+  const button = $('[data-talk-back]', event.detail.target);
+  if (button) playTalkBack(button);
+});
+document.addEventListener('click', function (event) {
+  const button = event.target.closest('[data-talk-back]');
+  if (button) playTalkBack(button);
+});
+$('#review')?.addEventListener('close', stopTalkBack);
+
+// --- 9. Voice input --------------------------------------------------------
 const recordButton = $('#record-meal');
 if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) {
   const mealField = $('#meal-field');
@@ -243,6 +319,7 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
   const recordTimer = $('#record-timer');
   const micIcon = $('#record-mic');
   const stopIcon = $('#record-stop');
+const talkBackSwitch = $('[data-talk-back-switch]');
   const textField = $('#text');
   const macroButton = $('[data-send]', recordButton.form);
   const maxRecordingSeconds = 30;
@@ -270,6 +347,7 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
     micIcon.hidden = recording;
     stopIcon.hidden = !recording;
     recordTimer.hidden = !recording;
+    talkBackSwitch.hidden = recording; // the timer takes its place, so Stop & review doesn't jump to a new line
     recordLabel.textContent = recording ? 'Stop & review' : 'Record meal';
   };
 
@@ -288,12 +366,14 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
   };
 
   recordButton.disabled = false;
+  talkBackSwitch.hidden = false; // replies only follow recordings, so the switch only matters here
   recordButton.addEventListener('click', async () => {
     if (recorder?.state === 'recording') {
       recordButton.disabled = true;
       recorder.stop();
       return;
     }
+    unlockTalkBack(); // must happen inside the tap, before any await
     setVoiceBusy(true);
     recordButton.disabled = true;
     recordStatus.textContent = 'Waiting for microphone access…';
@@ -342,6 +422,7 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
           }
           textField.value = description;
           textField.dispatchEvent(new Event('input', { bubbles: true }));
+          if (replyLanguageField) replyLanguageField.value = talkBackWanted() ? (result.reply_language || '') : '';
           recordStatus.textContent = '';
         } catch (error) {
           recordStatus.textContent = error.message || 'Could not transcribe. Try again.';
@@ -380,79 +461,3 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
   recordButton.disabled = true;
   $('#record-status').textContent = 'Audio recording is not supported in this browser.';
 }
-
-// --- 9. Listen --------------------------------------------------------------
-// Each meal card has data-meal-id. The server speaks catalog meals only, at /coach/listen/<id>?lang=<Sarvam code>.
-// One <audio> plays the ideas in turn. The first starts inside the tap, because Safari only lets a tap start sound.
-const LISTEN_LANGUAGE_KEY = 'fitsensai-listen-language';
-const LISTEN_FAILED = "Couldn't play the meal ideas. Tap Listen to try again.";
-let listening = null; // { button, audio } while the meal ideas are being read out
-
-const clipUrl = (id, lang) => `/coach/listen/${encodeURIComponent(id)}?lang=${encodeURIComponent(lang)}`;
-
-function restoreListenLanguage() {
-  const select = $('[data-listen-language]');
-  let saved = null;
-  try { saved = localStorage.getItem(LISTEN_LANGUAGE_KEY); } catch (e) { /* private mode: starts in English */ }
-  if (select && [...select.options].some((option) => option.value === saved)) select.value = saved;
-}
-
-function stopListening(message = '') {
-  const status = $('[data-listen-status]');
-  if (status) status.textContent = message;
-  if (!listening) return;
-  listening.audio.pause();
-  listening.audio.removeAttribute('src');
-  listening.button.querySelector('[data-listen-label]').textContent = 'Listen';
-  listening = null;
-}
-
-// The error event says nothing useful, so ask the server why (it answers {"error": "..."}, e.g. the hourly limit).
-async function explainClipFailure(url) {
-  try { return (await (await fetch(url)).json()).error || LISTEN_FAILED; } catch (e) { return LISTEN_FAILED; }
-}
-
-function readMealIdeas(button) {
-  const lang = $('[data-listen-language]').value;
-  const urls = [...document.querySelectorAll('[data-meal-id]')].map((card) => clipUrl(card.dataset.mealId, lang));
-  const status = $('[data-listen-status]');
-  const audio = new Audio();
-  const session = listening = { button, audio };
-  let index = 0;
-  const playNext = () => {
-    if (index === urls.length) { stopListening(); return; }
-    status.textContent = `Getting meal idea ${index + 1} of ${urls.length}…`;
-    audio.src = urls[index++];
-    audio.play().catch((error) => { // AbortError just means Stop was pressed
-      if (listening === session && error.name === 'NotAllowedError') stopListening(LISTEN_FAILED);
-    });
-  };
-  audio.addEventListener('playing', () => { status.textContent = `Playing meal idea ${index} of ${urls.length}`; });
-  audio.addEventListener('ended', playNext);
-  audio.addEventListener('error', async () => {
-    if (listening !== session || !audio.getAttribute('src')) return;
-    const message = await explainClipFailure(urls[index - 1]);
-    if (listening === session) stopListening(message);
-  });
-  button.querySelector('[data-listen-label]').textContent = 'Stop';
-  playNext();
-  // Let the server make the other clips while the first one plays. It keeps them, so each starts straight away.
-  urls.slice(1).forEach((url) => fetch(url).catch(() => {}));
-}
-
-document.addEventListener('DOMContentLoaded', restoreListenLanguage);
-document.addEventListener('htmx:afterSwap', function () {
-  if (listening && !listening.button.isConnected) stopListening(); // new meal ideas replaced the old ones
-  restoreListenLanguage();
-});
-document.addEventListener('change', function (event) {
-  if (!event.target.matches('[data-listen-language]')) return;
-  try { localStorage.setItem(LISTEN_LANGUAGE_KEY, event.target.value); } catch (e) { /* just not remembered */ }
-  stopListening();
-});
-document.addEventListener('click', function (event) {
-  const button = event.target.closest('[data-listen]');
-  if (!button) return;
-  if (listening) stopListening();
-  else readMealIdeas(button);
-});

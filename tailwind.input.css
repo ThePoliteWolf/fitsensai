@@ -3,6 +3,10 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The hidden attribute must beat a display utility on the same element (`<div hidden class="grid">`). Preflight's own
+   rule has the same specificity as `.grid` and comes first, so without this the element shows anyway. */
+[hidden]:where(:not([hidden="until-found"])) { display: none !important; }
+
 @layer components {
   .card { @apply rounded-3xl bg-white p-5 shadow-lg shadow-brand-900/5 ring-1 ring-brand-900/5 dark:bg-slate-800/60 dark:shadow-none dark:ring-white/10; }
   /* 16px text on inputs stops iOS Safari zooming the page on focus. */

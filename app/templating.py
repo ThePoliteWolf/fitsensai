@@ -4,7 +4,7 @@ from pathlib import Path
 from fastapi.templating import Jinja2Templates
 
 from app.activities import ACTIVITY_TYPES
-from app.languages import INDIAN_LANGUAGES, SPOKEN
+from app.languages import INDIAN_LANGUAGES
 from app.meal_slots import SLOTS
 from app.progress import describe_weekly
 from app.timeutil import to_local
@@ -70,4 +70,4 @@ templates = Jinja2Templates(directory=BASE_DIR / "templates")
 templates.env.filters.update(num=num, kcal=kcal, kg=kg, clock=clock, weekly_change=describe_weekly)
 templates.env.globals.update(
     percent=percent, MACROS=MACROS, ACTIVITY_TYPES=ACTIVITY_TYPES, MEAL_SLOTS=SLOTS, asset=asset,
-    INDIAN_LANGUAGES=INDIAN_LANGUAGES, SPOKEN_LANGUAGES=SPOKEN)
+    INDIAN_LANGUAGES=INDIAN_LANGUAGES)

@@ -74,7 +74,6 @@ MEALS = (
     MealOption("fish-rice", "non_veg", "Grilled fish and rice",
                "120 g grilled fish, 1 katori cooked rice and steamed vegetables", 410, 32, 47, 11),
 )
-MEALS_BY_ID = {meal.id: meal for meal in MEALS}
 
 SYSTEM_PROMPT = """Select two or three distinct options for the user's next meal from the supplied catalog.
 Use the remaining targets and already logged totals, and consider familiar foods if provided.

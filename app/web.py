@@ -7,13 +7,14 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
-from app import activities, carryover, meal_slots, reactions, services
+from app import activities, carryover, meal_slots, reactions, services, talk_back
 from app.config import Settings
-from app.deps import current_user, get_ai_limiter, get_ask_llm, get_db, get_settings
+from app.deps import current_user, get_ai_limiter, get_ask_llm, get_db, get_settings, get_talk_back
 from app.forms import items_from_form, stats_from_form, targets_from_form
+from app.languages import BY_SARVAM_CODE
 from app.llm import TranscriptionError, transcribe_with_sarvam
-from app.models import User
-from app.parser import MEAL_TEXT_LIMIT, MEAL_TEXT_TOO_LONG, AskLLM, ParseError, parse_meal
+from app.models import Goal, User
+from app.parser import MEAL_TEXT_LIMIT, MEAL_TEXT_TOO_LONG, AskLLM, ParsedItem, ParseError, parse_meal
 from app.ratelimit import RateLimiter
 from app.targets import calculate_targets
 from app.templating import templates
@@ -44,6 +45,24 @@ def _parse_problem(request: Request, message: str) -> Response:
     return response
 
 
+def _carry(session: Session, owner: str, goal: Goal | None, day: date, today: date) -> int:
+    """kcal taken off the calorie goal because of yesterday.
+
+    Carry-over is a "what can I eat today" idea, so it only applies to today. Browsing an older day is just a record
+    of it against the normal goal (the Progress chart still marks which past days had a lighter target).
+    """
+    return carryover.carryover_for_day(session, owner, goal, day) if day == today else 0
+
+
+def _calories_left_after(session: Session, owner: str, today: date, items: list[ParsedItem]) -> float | None:
+    """What the home ring will show once `items` are added today, or None without a goal."""
+    goal = services.get_goal(session, owner)
+    if goal is None:
+        return None
+    eaten = services.totals_for(services.meals_for_day(session, owner, today)).calories
+    return goal.calories - _carry(session, owner, goal, today, today) - eaten - sum(item.calories for item in items)
+
+
 @router.get("/", response_class=HTMLResponse)
 def home(
     request: Request,
@@ -58,9 +77,7 @@ def home(
     owner = user.owner
     meals = services.meals_for_day(session, owner, day)
     goal = services.get_goal(session, owner)
-    # Carry-over is a "what can I eat today" idea, so it only applies to today. Browsing an older day is just a record
-    # of it against the normal goal (the Progress chart still marks which past days had a lighter target).
-    carry = carryover.carryover_for_day(session, owner, goal, day) if day == today else 0
+    carry = _carry(session, owner, goal, day, today)
     calorie_target = goal.calories - carry if goal else None
     reaction = None
     if saved.isdigit():  # set by the redirect straight after "Add to log"
@@ -111,13 +128,14 @@ async def transcribe(
             headers={"Retry-After": str(denied.seconds)},
         )
     try:
-        transcript = await run_in_threadpool(
+        heard = await run_in_threadpool(
             transcribe_with_sarvam, settings, audio, upload.filename or "meal.webm",
             upload.content_type or "",
         )
     except TranscriptionError as exc:
         return JSONResponse({"error": str(exc)}, status_code=exc.status_code)
-    return JSONResponse({"transcript": transcript})
+    answer_in = talk_back.reply_language(heard.language_code, heard.language_confidence)
+    return JSONResponse({"transcript": heard.text, "reply_language": answer_in.sarvam})
 
 
 @router.post("/parse", response_class=HTMLResponse)
@@ -125,11 +143,13 @@ def parse(
     request: Request,
     text: str = Form(""),
     day: date = Form(),
+    reply_language: str = Form(""),  # set by app.js only for a fresh recording, and only if replies are switched on
     user: User = Depends(current_user),
     session: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
     ask_llm: AskLLM = Depends(get_ask_llm),
     limiter: RateLimiter = Depends(get_ai_limiter),
+    replies: talk_back.Replies = Depends(get_talk_back),
 ):
     text = text.strip()
     if not text:
@@ -150,10 +170,16 @@ def parse(
     if not items:
         return _parse_problem(request, "I couldn't find any food in that. Try again?")
     items = services.apply_saved_foods(items, saved)
+    today = settings.today()
     # Guess the meal from the time of day, but only for today: a meal logged for an older day shouldn't be mislabelled.
-    slot = meal_slots.suggest_slot(settings.now().hour) if day == settings.today() else None
+    slot = meal_slots.suggest_slot(settings.now().hour) if day == today else None
+    reply_url = None
+    if language := BY_SARVAM_CODE.get(reply_language):
+        left = _calories_left_after(session, user.owner, today, items) if day == today else None
+        reply = replies.add(user.owner, talk_back.describe(items, left), language)
+        reply_url = f"/talk-back/{reply.token}"  # the audio is only made when the browser asks for it
     return templates.TemplateResponse(
-        request, "_preview.html", {"items": items, "raw_text": text, "day": day, "slot": slot})
+        request, "_preview.html", {"items": items, "raw_text": text, "day": day, "slot": slot, "reply_url": reply_url})
 
 
 @router.post("/meals")

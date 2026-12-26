@@ -1,7 +1,6 @@
-"""The coach's meal ideas, read aloud: Sarvam Translate puts the English into the chosen language, Bulbul speaks it.
+"""English text, spoken in any supported language: Sarvam Translate writes it in that language, Bulbul speaks it.
 
-Only catalog meals are ever spoken (the route takes a meal ID, never free text), so nobody can use FitSensAI as a free
-text-to-speech service. That also caps the work: there are only len(MEALS) x len(SPOKEN) possible clips.
+Callers decide what may be said. Never pass text a person typed: that would make FitSensAI a free text-to-speech service.
 """
 
 import base64
@@ -10,7 +9,6 @@ import re
 
 import httpx
 
-from app.coach import MealOption
 from app.config import Settings
 from app.languages import ENGLISH, Language
 from app.llm import SARVAM_ERRORS, SarvamSpeechError
@@ -26,9 +24,9 @@ ERRORS = {status: SARVAM_ERRORS[status] for status in (401, 402, 403, 429, 500, 
 # Short forms a voice would read letter by letter ("60 g" as "60 gee").
 SPOKEN_FORMS = (
     (re.compile(r"(\d) g\b"), r"\1 grams"),
+    (re.compile(r"(\d) ml\b"), r"\1 millilitres"),
     (re.compile(r"\btsp\b"), "teaspoon"),
-    (re.compile(r" \+ "), ", with "),
-    (re.compile(r"\b1½"), "one and a half"),
+    (re.compile(r"\btbsp\b"), "tablespoon"),
 )
 
 logger = logging.getLogger("uvicorn.error")
@@ -38,18 +36,17 @@ class SpeechError(SarvamSpeechError):
     """Sarvam Translate or Bulbul couldn't produce a clip."""
 
 
-def describe(meal: MealOption) -> str:
-    """What the coach says about one meal idea, in English."""
-    portion = meal.portion
+def speakable(text: str) -> str:
+    """`text` with the short forms spelled out, the way a person would say it."""
     for short_form, spoken in SPOKEN_FORMS:
-        portion = short_form.sub(spoken, portion)
-    return f"{meal.name}. {portion}. About {meal.calories} calories and {meal.protein_g} grams of protein."
+        text = short_form.sub(spoken, text)
+    return text
 
 
 def _post(settings: Settings, url: str, body: dict, service: str) -> dict:
     api_key = settings.sarvam_api_key.strip()
     if not api_key:
-        raise SpeechError("Listening is unavailable because Sarvam isn't configured.", 503)
+        raise SpeechError("Spoken replies are unavailable because Sarvam isn't configured.", 503)
     try:
         response = httpx.post(url, headers={"api-subscription-key": api_key}, json=body, timeout=TIMEOUT_SECONDS)
     except httpx.TimeoutException as exc:
@@ -95,8 +92,9 @@ def synthesize(settings: Settings, text: str, language: Language) -> bytes:
     return audio
 
 
-def speak_meal(settings: Settings, meal: MealOption, language: Language) -> bytes:
-    text = describe(meal)
+def speak(settings: Settings, english: str, language: Language) -> bytes:
+    """MP3 of `english` said in `language`. Two Sarvam calls, or one for English."""
+    text = speakable(english)
     if language != ENGLISH:
         text = translate(settings, text, language)
     return synthesize(settings, text, language)

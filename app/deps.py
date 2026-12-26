@@ -11,6 +11,7 @@ from app.google_auth import GoogleClient
 from app.models import User
 from app.parser import AskLLM
 from app.ratelimit import RateLimiter
+from app.talk_back import Replies
 
 
 def get_settings(request: Request) -> Settings:
@@ -34,9 +35,9 @@ def get_ai_limiter(request: Request) -> RateLimiter:
     return request.app.state.ai_limiter
 
 
-def get_speech_clips(request: Request) -> dict[tuple[str, str], bytes]:
-    """Spoken meal ideas already made, by (meal ID, Sarvam language code). See coach_web.listen."""
-    return request.app.state.speech_clips
+def get_talk_back(request: Request) -> Replies:
+    """Each person's latest spoken reply. See talk_back."""
+    return request.app.state.talk_back
 
 
 def session_user(request: Request, session: Session) -> User | None:
