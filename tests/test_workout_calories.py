@@ -1,30 +1,13 @@
 """Workout calorie estimates across logging, editing, and voice interpretation."""
 import json
-from html import unescape
-from uuid import uuid4
 
 import pytest
 
 from app import workouts
 from app.parser import ParseError
-
-
-def payload(**fields):
-    return {"name": "Chest day", "minutes": 30, "moves": [{"id": 75, "sets": 2, "reps": 10}],
-            "token": str(uuid4()), **fields}
-
-
-def saved(browser, body, activity=None):
-    params = {"activity": activity} if activity else {}
-    response = browser.post("/workouts/log", params=params, json=body)
-    response.raise_for_status()
-    html = browser.get("/workouts", params={"activity": response.json()["id"]}).text
-    return json.loads(unescape(html.split('data-initial="', 1)[1].split('"', 1)[0]))["log"]
-
-
-def set_weight(browser, kg):
-    day = browser.app.state.settings.today()
-    browser.post("/weight", data={"day": day.isoformat(), "weight_kg": kg})
+from tests.helpers import saved_workout as saved
+from tests.helpers import set_weight
+from tests.helpers import workout as payload
 
 
 def test_estimate_and_watch_override_keep_original_weight_on_edit(logged_in):

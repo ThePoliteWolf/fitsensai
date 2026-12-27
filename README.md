@@ -32,7 +32,7 @@ For a voice plan, tap **Record request** and say something like “Aaj chest aur
 
 **Stretch before this workout** opens one or two dynamic warm-ups matched to your session. Tap a warm-up for its 3D guide and spoken instructions.
 
-Choose **Cardio** for indoor cycling or an incline treadmill walk. Pick minutes and effort. To combine lifting and cardio, type or say “20 minutes of chest, then 10 minutes of easy cycling.” The finisher appears after the lifts. When logging, enter the total minutes trained, including the cardio portion. Calorie estimates account for each portion separately.
+Choose **Cardio**, then pick a type: indoor cycling, an incline treadmill walk, a treadmill run, the elliptical, skipping, or a no-equipment home circuit (jumping jacks, high knees and shadow boxing, 40 seconds each with 20 seconds of rest). Pick minutes and effort. To combine lifting and cardio, type or say “20 minutes of chest, then 10 minutes of easy cycling.” The finisher appears after the lifts. When logging, enter the total minutes trained, including the cardio portion. Calorie estimates account for each portion separately.
 
 New plans and swaps use exercises with 3D guides. Tap a movement to see the animation and form cue. Choose a language and tap **Hear form** to hear the exercise name and its instructions. Matching saved routines with 3D guides are reused automatically. Choose **New variation** to request another plan.
 

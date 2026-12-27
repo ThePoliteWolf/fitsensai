@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app import activities, speech, workouts
 from app.config import Settings
 from app.deps import current_user, get_ai_limiter, get_db, get_settings
-from app.exercises import GROUPS, GUIDES, MOTIONS, WARMUPS
+from app.exercises import CARDIO, GROUPS, GUIDES, MOTIONS, WARMUPS
 from app.languages import BY_SARVAM_CODE, SPOKEN
 from app.llm import make_sarvam_asker
 from app.models import Activity, User, WorkoutLog, WorkoutRoutine
@@ -54,12 +54,13 @@ def page(request: Request, user: User = Depends(current_user), session: Session 
                    weight_kg=a.workout.weight_kg, cardio=a.workout.cardio)
     equipment = {name: sorted(items) if items is not None else None
                  for name, items in workouts.EQUIPMENT.items()}
+    cardio = {i: {"met": option.met, "circuit": option.circuit} for i, option in CARDIO.items()}
     data = dict(catalog=list(catalog()), saved=entries, log=log, trainingMET=workouts.TRAINING_MET,
-                defaultTraining=workouts.DEFAULT_TRAINING, warmups=WARMUPS, cardioMET=workouts.CARDIO_MET,
+                defaultTraining=workouts.DEFAULT_TRAINING, warmups=WARMUPS, cardio=cardio,
                 weight=activities.body_weight(session, user.owner), equipment=equipment)
     return templates.TemplateResponse(request, "workouts.html", {
         "data": data, "groups": GROUPS, "levels": workouts.LEVELS, "durations": workouts.DURATIONS,
-        "languages": SPOKEN,
+        "languages": SPOKEN, "cardio_choices": [option.guide for option in CARDIO.values()],
     }, headers=PRIVATE)
 
 
@@ -144,11 +145,12 @@ def log_workout(body: workouts.Completed, activity: int | None = None, user: Use
         cardio = body.cardio
         weighted_minutes = workouts.TRAINING_MET[training] * (body.minutes - (cardio.minutes if cardio else 0))
         if cardio:
-            weighted_minutes += workouts.CARDIO_MET[cardio.id][cardio.effort] * cardio.minutes
+            weighted_minutes += CARDIO[cardio.id].met[cardio.effort] * cardio.minutes
         row.calories = body.calories if body.calories is not None else (
             int(weighted_minutes * weight / 60 + 0.5) if weight else 0)
     workout.cardio = body.cardio.model_dump() if body.cardio else None
-    row.kind = ("cycling" if body.cardio.id == 12001 else "walking") if body.cardio and body.minutes == body.cardio.minutes else "gym"
+    cardio_only = body.cardio and body.minutes == body.cardio.minutes
+    row.kind = CARDIO[body.cardio.id].activity if cardio_only else "gym"
     row.minutes = body.minutes
     row.workout.manual_calories = body.calories is not None
     row.workout.name = body.name

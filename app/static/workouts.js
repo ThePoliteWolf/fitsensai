@@ -4,7 +4,7 @@
   const root = document.querySelector('#workouts');
   const $ = selector => root.querySelector(selector);
   const all = selector => [...root.querySelectorAll(selector)];
-  const {catalog, saved, log, weight, equipment, trainingMET, defaultTraining, warmups, cardioMET} = JSON.parse(root.dataset.initial);
+  const {catalog, saved, log, weight, equipment, trainingMET, defaultTraining, warmups, cardio: cardioOptions} = JSON.parse(root.dataset.initial);
   root.removeAttribute('data-initial');
   const exercises = new Map(catalog.map(ex => [ex.id, ex]));
   const voice = $('#request-workout');
@@ -252,6 +252,14 @@
     return block.minutes+' min · '+block.effort+' effort';
   }
 
+  // A circuit has no animation of its own, so list its moves, each with a 3D guide.
+  function cardioRows(block) {
+    const moves = cardioOptions[block.id].circuit;
+    if (!moves.length) return row(block.id, 'browse:'+block.id, cardioInfo(block));
+    return muted(esc(exercises.get(block.id).name+' · '+cardioInfo(block)+'. '+exercises.get(block.id).cue))+
+      moves.map(id => row(id, 'browse:'+id, '40 s on · 20 s rest')).join('');
+  }
+
   function warmupSection(groups) {
     const ids = [...new Set(groups.map(group => warmups[group]).filter(Boolean))].slice(0, 2);
     return '<details class="w-gear card"><summary>Stretch before this workout</summary><div class="w-stack">'+
@@ -275,7 +283,7 @@
       ${hasStrength ? '<div class="w-row"><h2>Exercises</h2>'+button('vary','↻ New variation')+'</div>' : ''}
       ${plan.moves.map((m,i)=> row(m.id, 'detail:'+i, setInfo(m)+' · '+m.rest+'s rest')).join('')}
       ${hasStrength ? muted(esc(p.equipment)+' · Tap an exercise for the form guide or to swap it.') : ''}
-      ${cardio ? '<h2>'+ (hasStrength ? 'Cardio finisher' : 'Cardio')+'</h2>'+row(cardio.id,'browse:'+cardio.id,cardioInfo(cardio)) : ''}
+      ${cardio ? '<h2>'+ (hasStrength ? 'Cardio finisher' : 'Cardio')+'</h2>'+cardioRows(cardio) : ''}
       ${button('post','Log this workout','btn-primary')}
       ${button(savedId?'saved':'save',savedId?'View saved routines':'Save routine','w-link')}
     `, '#planner');
@@ -356,7 +364,7 @@
     if (!draft.cardio) return '';
     return '<div class="card w-stack"><h2>'+esc(exercises.get(draft.cardio.id).name)+'</h2>'+
       (draft.cardioOnly ? '' : '<label>Cardio minutes (included in total)<input class="field" type="number" id="cardio-minutes" min="0" max="600" value="'+draft.cardio.minutes+'"></label>')+
-      '<label>Effort<select class="field" id="log-effort">'+Object.keys(cardioMET[draft.cardio.id]).map(e =>
+      '<label>Effort<select class="field" id="log-effort">'+Object.keys(cardioOptions[draft.cardio.id].met).map(e =>
         '<option'+(e===draft.cardio.effort ? ' selected' : '')+'>'+e+'</option>').join('')+'</select></label></div>';
   }
 
@@ -407,7 +415,7 @@
       const block = draft.cardio;
       const cardioMinutes = block?.minutes ?? 0;
       const weightedMinutes = trainingMET[draft.training] * (draft.minutes - cardioMinutes) +
-        (block ? cardioMET[block.id][block.effort] * cardioMinutes : 0);
+        (block ? cardioOptions[block.id].met[block.effort] * cardioMinutes : 0);
       const kcal = Math.round(weightedMinutes * kg / 60);
       output.textContent = 'About '+kcal+' kcal total · '+draft.minutes+' min · '+(draft.cardioOnly ? draft.cardio.effort+' cardio' : cardioMinutes ? 'Strength + cardio' : draft.training);
     } else {
@@ -437,7 +445,7 @@
       stats(entry.cardio && !entry.moves.length ? [['Minutes',entry.minutes],['Effort',entry.cardio.effort]] : [['Minutes',entry.minutes],['Exercises',entry.moves.length],['Sets',totalSets(entry.moves)]])+
       muted(entry.burned ? Math.round(entry.burned)+' kcal burned · '+(entry.calories?'Entered':'Estimated') : 'Calories not estimated')+
       entry.moves.map(m=>row(m.id,'browse:'+m.id,setInfo(m))).join('')+
-      (entry.cardio ? row(entry.cardio.id,'browse:'+entry.cardio.id,cardioInfo(entry.cardio)) : '')+
+      (entry.cardio ? cardioRows(entry.cardio) : '')+
       button('edit','Edit activity','btn-secondary')+'<a class="btn-primary" href="/?day='+entry.day+'#activity">View activity</a>');
   }
   async function saveLog() {
@@ -457,7 +465,6 @@
 
   root.addEventListener('input', event => {
     const el = event.target;
-    if (el.id==='cardio-movement') $('#cardio-choice').textContent = exercises.get(Number(el.value)).name;
     if (el.id==='session-name') draft.name=el.value;
     if (el.id==='minutes') {
       draft.minutes = Number(el.value);
@@ -486,7 +493,7 @@
       case 'cardio': modal('Plan cardio', $('#cardio-settings').innerHTML);break;
       case 'plan-cardio': {
         const minutes = Number($('[name=cardio-time]:checked').value);
-        const cardio = {id:Number($('#cardio-movement').value), minutes, effort:$('[name=cardio-effort]:checked').value};
+        const cardio = {id:Number($('[name=cardio-kind]:checked').value), minutes, effort:$('[name=cardio-effort]:checked').value};
         await generate({groups:[], minutes, level:'Beginner', equipment:'Full gym', exclude:[], cardio});
         break;
       }

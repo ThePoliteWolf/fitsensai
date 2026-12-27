@@ -2,9 +2,9 @@
 import json
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.exercises import EXERCISES, GROUPS, GUIDES, MOTIONS
+from app.exercises import CARDIO, EXERCISES, GROUPS, GUIDES, MOTIONS
 from app.parser import AskLLM, ParseError
 
 LEVELS = ("Beginner", "Intermediate", "Advanced")
@@ -22,14 +22,21 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
 
 
-# Representative gross METs for easy and moderate sessions (Adult Compendium, cycling and walking).
-CARDIO_MET = {12001: {"Easy": 3.5, "Moderate": 5.0}, 12002: {"Easy": 3.5, "Moderate": 5.3}}
+# Shown to the AI as the only cardio it may pick, e.g. "12005 Skipping (Jump rope)".
+CARDIO_CHOICES = "; ".join(f"{i} {option.guide.name} ({option.guide.equipment})" for i, option in CARDIO.items())
 
 
 class Cardio(Strict):
-    id: Literal[12001, 12002]
+    id: int
     minutes: int = Field(ge=1, le=600)
     effort: Literal["Easy", "Moderate"]
+
+    @field_validator("id")
+    @classmethod
+    def offered(cls, value: int) -> int:
+        if value not in CARDIO:
+            raise ValueError("Unknown cardio option.")
+        return value
 
 
 class Preferences(Strict):
@@ -177,8 +184,8 @@ pain, medical requests or unsupported constraints. Never give medical advice. Re
     if description.mode == "plan":
         instructions += f"""Return {{"groups":["Chest"],"minutes":30,"level":"Beginner","equipment":"Full gym","exclude":[]}}.
 Use one or two of {GROUPS} for strength; use [] for cardio alone.
-For cycling or incline treadmill walking add "cardio": {{"id":12001,"minutes":20,"effort":"Easy"}}.
-12001 is stationary cycling, 12002 is incline treadmill walking. Default generic cardio to cycling.
+For supported cardio add "cardio": {{"id":12001,"minutes":20,"effort":"Easy"}}. Cardio IDs: {CARDIO_CHOICES}.
+Default generic cardio to cycling.
 Effort is Easy (default) or Moderate. Only use supported activities and effort levels.
 For cardio, minutes is total workout time INCLUDING cardio. For cardio alone both durations are equal.
 For strength followed by cardio, reserve the requested cardio time; assume 30 strength minutes if unspecified.
@@ -186,12 +193,12 @@ For strength alone use minutes nearest to {DURATIONS}. Levels {LEVELS}. Equipmen
 Default to 30 minutes, Beginner and Full gym if unspecified. Do not guess missing strength muscle groups.
 For requests outside these choices return {{}}. For exclusions return the exercise IDs to avoid."""
     else:
-        instructions += """Return {"minutes":30,"training":"Strength training","moves":[{"id":73,"sets":3,"reps":10}]}.
+        instructions += f"""Return {{"minutes":30,"training":"Strength training","moves":[{{"id":73,"sets":3,"reps":10}}]}}.
 Use null for unknown minutes. Only include exercises actually mentioned.
 Use "Circuit training" when a circuit is described, "Vigorous strength training" only for explicitly
 vigorous lifting, and "Strength training" for regular lifting. Use null if no training type is clear.
-For completed cycling or treadmill walking use a separate "cardio" field with id (12001 cycling,
-12002 incline treadmill walk), minutes and effort ("Easy" by default or "Moderate").
+For completed supported cardio use a separate "cardio" field with id ({CARDIO_CHOICES}),
+minutes and effort ("Easy" by default or "Moderate").
 Do not give cardio sets or reps. Use total elapsed minutes including cardio. Only log stated durations.
 A named session with a duration can have an empty moves list. Use null for missing sets or reps.
 Do not invent exercises or infer vigorous effort from exercise names, reps or experience."""

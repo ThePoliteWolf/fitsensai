@@ -71,6 +71,11 @@
     <p id="settings-feedback" role="status"></p>
   </template>
   <template id="cardio-settings">
+    <fieldset><legend>Type</legend><div class="w-options">
+      {% for option in cardio_choices %}
+      <label><input type="radio" name="cardio-kind" value="{{ option.id }}" {% if loop.first %}checked{% endif %}><span>{{ option.name }}</span></label>
+      {% endfor %}
+    </div></fieldset>
     <fieldset><legend>How much time?</legend><div class="w-options">
       {% for minutes in [10, 15, 20, 30, 45] %}
       <label><input type="radio" name="cardio-time" value="{{ minutes }}" {% if minutes == 20 %}checked{% endif %}><span>{{ minutes }} min</span></label>
@@ -81,11 +86,6 @@
       <label><input type="radio" name="cardio-effort" value="{{ effort }}" {% if loop.first %}checked{% endif %}><span>{{ effort }}</span></label>
       {% endfor %}
     </div></fieldset>
-    <details class="w-gear"><summary><span id="cardio-choice">Indoor cycling</span> · Change</summary>
-      <label>Movement<select class="field" id="cardio-movement">
-      {% for exercise in data.catalog if exercise.group == "Cardio" %}<option value="{{ exercise.id }}">{{ exercise.name }}</option>{% endfor %}
-      </select></label>
-    </details>
     <button class="btn-primary" data-do="plan-cardio">Show workout</button>
     <p id="settings-feedback" role="status"></p>
   </template>
