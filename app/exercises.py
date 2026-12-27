@@ -75,3 +75,63 @@ EXERCISES = {x.id: x for x in (
 
 MOTIONS = {int(key): slug for key, slug in json.loads(Path(__file__).with_name("exercise_3d.json").read_text()).items()}
 GROUPS = sorted({e.group for e in EXERCISES.values()})
+
+
+@dataclass(frozen=True)
+class CardioOption:
+    """One activity a cardio mix can use. METs are gross values from the 2024 Adult Compendium."""
+    guide: Exercise
+    met: dict[str, float]  # by effort: "Easy" and "Moderate"
+    activity: str  # activity type for a session that is only this cardio
+    home: bool = False  # can be done without gym machines
+    bursts: bool = False  # done 40 s on, 20 s rest
+
+
+def burst(guide: Exercise) -> CardioOption:
+    """A bodyweight move done 40 s on, 20 s rest, priced as circuit training (02035, 02040)."""
+    return CardioOption(guide, {"Easy": 5.0, "Moderate": 7.5}, "hiit", home=True, bursts=True)
+
+
+# The one place to add cardio: mixes, logging, calories, the AI prompts and validation all read it.
+CARDIO = {option.guide.id: option for option in (
+    CardioOption(Exercise(12001, "Indoor cycling", "Cardio", "Stationary bike",
+                          "Adjust the saddle so your knee stays slightly bent at the bottom of the stroke. Pedal smoothly."),
+                 {"Easy": 3.5, "Moderate": 5.0}, "cycling"),  # 01210, 01216
+    CardioOption(Exercise(12002, "Incline treadmill walk", "Cardio", "Treadmill",
+                          "Start at a comfortable walking speed. Look ahead and take natural steps as you adjust the incline."),
+                 {"Easy": 3.5, "Moderate": 5.3}, "walking"),
+    CardioOption(Exercise(12003, "Treadmill run", "Cardio", "Treadmill",
+                          "Walk for a few minutes, then speed up gradually. Land with your feet under your hips and keep your chest tall."),
+                 {"Easy": 6.5, "Moderate": 8.5}, "running"),  # 12028 (4 mph), 12030 (5 mph)
+    # The Compendium has no light elliptical row, so Easy uses light stationary cycling (01210).
+    CardioOption(Exercise(12004, "Elliptical", "Cardio", "Elliptical trainer",
+                          "Stand tall and let your legs do the work. Hold the handles lightly and keep your knees in line with your toes."),
+                 {"Easy": 3.5, "Moderate": 5.0}, "other"),  # 01210, 02048
+    CardioOption(Exercise(12005, "Skipping", "Cardio", "Jump rope",
+                          "Keep your elbows close and turn the rope with your wrists. Jump just high enough and land softly."),
+                 {"Easy": 8.3, "Moderate": 11.8}, "other", home=True),  # 15552, 15551
+    burst(Exercise(12101, "Jumping jacks", "Cardio", "Bodyweight",
+                   "Land softly with your knees in line with your toes. Bring your arms fully overhead on each jump.")),
+    burst(Exercise(12102, "High knees", "Cardio", "Bodyweight",
+                   "Stay tall and drive your knees toward hip height. Pump your arms and land lightly on the balls of your feet.")),
+    burst(Exercise(12103, "Shadow boxing", "Cardio", "Bodyweight",
+                   "Keep your hands up by your face and your knees soft. Punch with control and bring each hand back to guard.")),
+)}
+
+# These guides have duration-based instructions and do not belong in the strength set/rep catalog.
+EXTRA_GUIDES = {ex.id: ex for ex in (
+    *(option.guide for option in CARDIO.values()),
+    Exercise(11001, "Arm circles", "Warm-up", "Bodyweight",
+             "Extend your arms to the sides. Make small, slow circles in each direction within a comfortable range."),
+    Exercise(11002, "Front-to-back leg swings", "Warm-up", "Bodyweight",
+             "Use a stable support for balance. Gently swing one leg forward and back, then switch sides."),
+    Exercise(11003, "Open-book rotations", "Warm-up", "Bodyweight",
+             "Lie on your side with your knees bent and stacked. Open your top arm slowly, then return. Switch sides."),
+    Exercise(11004, "Hip circles", "Warm-up", "Bodyweight",
+             "Stand with soft knees. Slowly trace a small circle with your hips, then reverse direction."),
+)}
+GUIDES = EXERCISES | EXTRA_GUIDES
+WARMUPS = {
+    "Chest": 11001, "Shoulders": 11001, "Biceps": 11001, "Triceps": 11001,
+    "Back": 11003, "Core": 11004, "Legs": 11002, "Cardio": 11002,
+}

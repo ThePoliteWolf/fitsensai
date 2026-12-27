@@ -44,5 +44,17 @@
   "2669": "dumbbell-row-bilateral",
   "10001": "push-up",
   "10003": "bodyweight-squat",
-  "10004": "bodyweight-alternating-reverse-lunges"
+  "10004": "bodyweight-alternating-reverse-lunges",
+  "11001": "arm-circles-front-back",
+  "11002": "leg-swings-front-to-back",
+  "11003": "open-book-rotation",
+  "11004": "hip-circles",
+  "12001": "indoor-cycling-spin-bike",
+  "12002": "incline-treadmill-walk",
+  "12003": "treadmill-run",
+  "12004": "elliptical",
+  "12005": "jump-rope",
+  "12101": "jumping-jack",
+  "12102": "high-knees-running",
+  "12103": "shadow-boxing"
 }

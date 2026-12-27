@@ -18,7 +18,7 @@ FitSensAI then **answers out loud in the language you spoke**: what it heard, ro
 
 - **Nutrition goals.** Set daily targets and follow your calorie and macro totals as you log meals. Optional calorie carry-over adjusts the next day’s calorie target.
 - **Meal coach.** Choose Veg, Veg + egg, or Non-veg. Sarvam 105B ranks meal ideas from a diet-filtered catalog using your saved meals and remaining daily targets.
-- **Workout planner.** Create a strength routine, follow it with a rest timer or log the exercises you completed on your own.
+- **Workout planner.** Plan a strength, cardio or combined workout, explore each movement in 3D and log what you completed.
 - **Activity.** Log an exercise and its duration for a calorie-burn estimate, or enter the reading from your watch. The Activity section displays these calories separately from your food target.
 - **Progress.** Record weigh-ins, view your weight trend and see 14 days of calorie intake. After you log at least three of the last seven completed days, the Progress page compares your average intake with your target.
 
@@ -26,26 +26,32 @@ Each account has its own log, goals and saved foods. In **Account**, you can cha
 
 ## Plan or log a workout
 
-Open **Workout** and pick up to two muscle groups, your equipment, experience and time. You can also type or record “Aaj chest aur triceps, full gym, 30 minutes.” Review the transcript, tap **Apply**, check the settings and select **Create my workout**. Sarvam 105B selects exercises from a local catalog. The server checks the selections, exclusions, sets, reps and estimated duration.
+Open **Workout** and tap a muscle group. Pick your time and experience level, then tap **Show exercises**. The planner remembers these choices in the current browser tab. Open **Full gym · Change** to adjust equipment or exclude a movement.
 
-New plans and swaps use exercises with 3D guides. Tap a movement to see the animation and form cue, or choose **Listen** in your preferred language. Matching saved routines with 3D guides are reused automatically. Choose **New variation** to request another plan.
+For a voice plan, tap **Record request** and say something like “Aaj chest aur triceps, full gym, 30 minutes.” Tap **Stop & create workout**. Saaras transcribes the request and Sarvam 105B builds the plan. Choose **Edit request** on the result to correct the transcript and try again. **Type instead** accepts the same descriptions.
 
-- **Start workout** tracks completed sets and rest breaks. End the session to review and save your work.
-- **Log completed workout** lets you check off exercises and edit sets, reps and minutes without starting a timer.
+**Stretch before this workout** opens one or two dynamic warm-ups matched to your session. Tap a warm-up for its 3D guide and spoken instructions.
+
+Choose **Cardio**, then pick where you are (gym or home), the minutes and the effort. The app fills your time with a random mix of up to four different activities. At the gym it can use indoor cycling, an incline treadmill walk, a treadmill run, the elliptical, skipping, jumping jacks, high knees and shadow boxing. At home it uses only skipping and the bodyweight moves, which you do for 40 seconds on and 20 seconds off. Choose **New variation** for a different mix. To do one activity only, type or say it, for example “15 minutes of skipping.” To combine lifting and cardio, type or say “20 minutes of chest, then 10 minutes of easy cardio.” The cardio finisher appears after the lifts. When logging, you can change the minutes for each activity, and setting an activity to 0 removes it. Each activity counts toward calories at its own rate.
+
+New plans and swaps use exercises with 3D guides. Tap a movement to see the animation and form cue. Choose a language and tap **Hear form** to hear the exercise name and its instructions. Matching saved routines with 3D guides are reused automatically. Choose **New variation** to request another plan.
+
+- **Log this workout** lets you check off exercises and edit sets, reps and minutes when you finish.
+- **Estimated calories** update with your minutes, saved weight and training type. Voice logging can recognize a circuit or explicitly vigorous lifting. Open **Adjust estimate or enter watch calories** to correct the type or use a watch reading. You can save without a weight. Estimates use total session energy from the [Adult Compendium of Physical Activities](https://pacompendium.com/conditioning-exercise/).
 - **Already trained? Quick log** lets you enter a session from scratch. Review it before saving to Activity. You can edit it later or export completed exercises as CSV.
 
 Set `SARVAM_API_KEY` for voice, planning and spoken cues, even if meals use Gemini. Manual logging, browsing the exercise library and training from saved routines work without AI calls.
 
 ### Explore an exercise in 3D
 
-Open **Workout → Exercises** and pick a movement. The 3D guide opens automatically, including during guided sets. Drag to rotate, pinch to zoom, slow down playback, switch body models or highlight a muscle. **Compare form** demonstrates common mistakes. Choose **Show correct form** to see the correction from the same angle. These are illustrative animations. The player does not record or assess your own movement.
+Open **Workout → Browse all** and search by exercise name, muscle or equipment. Tap a movement to open its 3D guide. Drag to rotate, pinch to zoom, slow down playback, switch body models or highlight a muscle. **Compare form** demonstrates common mistakes. Choose **Show correct form** to see the correction from the same angle. These are illustrative animations. The player does not record or assess your own movement.
 
 The browser loads only the selected movement and its required assets from FitSensAI. If playback fails, use **Retry 3D** or follow the form cue. Quick log, history and previously saved routines still support movements that have only written and spoken cues.
 
 <details>
 <summary>3D asset credits and rebuild instructions for contributors</summary>
 
-The [exercise mapping](app/exercise_3d.json) associates stable FitSensAI IDs with 46 movements from [TalktoFit 3D Exercises](https://github.com/cihataykas/talktofit-3d-exercises/tree/f28f0b3bc43bdb826dd366a48aceba1b00261d20). The [MIT notices](app/static/exercises-3d/LICENSES.txt) cover the player and exercise assets by Mustafa Cihat Aykaş, gym3d equipment by devteamdrew and Three.js. See the [upstream asset provenance](https://github.com/cihataykas/talktofit-3d-exercises/blob/f28f0b3bc43bdb826dd366a48aceba1b00261d20/PROVENANCE.md).
+The [exercise mapping](app/exercise_3d.json) associates stable FitSensAI IDs with 52 movements from [TalktoFit 3D Exercises](https://github.com/cihataykas/talktofit-3d-exercises/tree/f28f0b3bc43bdb826dd366a48aceba1b00261d20). The [MIT notices](app/static/exercises-3d/LICENSES.txt) cover the player and exercise assets by Mustafa Cihat Aykaş, gym3d equipment by devteamdrew and Three.js. See the [upstream asset provenance](https://github.com/cihataykas/talktofit-3d-exercises/blob/f28f0b3bc43bdb826dd366a48aceba1b00261d20/PROVENANCE.md).
 
 The compiled module and selected assets are already included. To rebuild them after changing the mapping, use a separate checkout and Node.js 22 or newer. From the FitSensAI root, run
 

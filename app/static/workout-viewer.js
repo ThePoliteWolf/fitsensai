@@ -1,5 +1,4 @@
-// The viewer only exists while an exercise guide is open. Both the library and
-// guided sessions replace their DOM between exercises, so disconnect owns cleanup.
+// The guide replaces its DOM between exercises, so disconnect disposes the previous viewer.
 (() => {
   'use strict';
   const moduleURL = document.currentScript.dataset.player;

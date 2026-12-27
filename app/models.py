@@ -118,7 +118,10 @@ class WorkoutLog(Base):
     token: Mapped[str] = mapped_column(unique=True)
     name: Mapped[str]
     moves: Mapped[list[dict]] = mapped_column(JSON)
+    cardio: Mapped[dict | None] = mapped_column(JSON)
     manual_calories: Mapped[bool]
+    training: Mapped[str | None]
+    weight_kg: Mapped[float | None]
 
 
 class WorkoutRoutine(Base):

@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.activities import ACTIVITY_TYPES
-from app.exercises import EXERCISES
+from app.exercises import GUIDES
 from app.meal_slots import SLOTS
 from app.models import Activity, Meal, WeightEntry
 from app.timeutil import to_local
@@ -76,11 +76,18 @@ def activity_csv(session: Session, owner: str, timezone: str) -> str:
 def workout_csv(session: Session, owner: str, timezone: str) -> str:
     stmt = (select(Activity).where(Activity.owner == owner, Activity.workout.has())
             .options(selectinload(Activity.workout)).order_by(Activity.day, Activity.id))
-    return _csv(
-        ["Date", "Workout", "Exercise", "Sets", "Reps per set"],
-        ([a.day.isoformat(), a.workout.name, EXERCISES[m["id"]].name, m["sets"], m["reps"]]
-         for a in session.scalars(stmt) for m in a.workout.moves),
-    )
+    def rows():
+        for activity in session.scalars(stmt):
+            workout = activity.workout
+            session_fields = [activity.day.isoformat(), workout.name]
+            for move in workout.moves:
+                yield session_fields + [GUIDES[move["id"]].name, move["sets"], move["reps"], "", ""]
+            if cardio := workout.cardio:
+                for interval in cardio["intervals"]:
+                    yield session_fields + [GUIDES[interval["id"]].name, "", "", interval["minutes"], cardio["effort"]]
+
+    return _csv(["Date", "Workout", "Exercise", "Sets", "Reps per set", "Cardio minutes", "Effort"], rows())
+
 
 
 @dataclass(frozen=True)

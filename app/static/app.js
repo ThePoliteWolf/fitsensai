@@ -350,7 +350,8 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
     stopIcon.hidden = !recording;
     recordTimer.hidden = !recording;
     if (talkBackSwitch) talkBackSwitch.hidden = recording; // the timer takes its place, so Stop & review doesn't jump to a new line
-    recordLabel.textContent = recording ? 'Stop & review' : (workoutMic ? 'Record request' : 'Record meal');
+    const stopLabel = workoutMic?.form.dataset.mode === 'plan' ? 'Stop & create workout' : 'Stop & review';
+    recordLabel.textContent = recording ? stopLabel : (workoutMic ? 'Record request' : 'Record meal');
   };
 
   const releaseMicrophone = () => {
@@ -432,7 +433,7 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
         } finally {
           finishVoiceInput();
         }
-        if (!workoutMic) textField.form.requestSubmit(macroButton);
+        if (!workoutMic || workoutMic.form.dataset.mode === 'plan') textField.form.requestSubmit(macroButton);
         else textField.focus();
       }, { once: true });
       recorder.start();
