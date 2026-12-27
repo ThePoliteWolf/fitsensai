@@ -79,23 +79,20 @@ GROUPS = sorted({e.group for e in EXERCISES.values()})
 
 @dataclass(frozen=True)
 class CardioOption:
-    """One plannable cardio choice. METs are gross values from the 2024 Adult Compendium."""
+    """One activity a cardio mix can use. METs are gross values from the 2024 Adult Compendium."""
     guide: Exercise
     met: dict[str, float]  # by effort: "Easy" and "Moderate"
     activity: str  # activity type for a session that is only this cardio
-    circuit: tuple[int, ...] = ()  # guides done in turn, 40 s on and 20 s rest; empty for one steady movement
+    home: bool = False  # can be done without gym machines
+    bursts: bool = False  # done 40 s on, 20 s rest
 
 
-CIRCUIT_MOVES = (
-    Exercise(12101, "Jumping jacks", "Cardio", "Bodyweight",
-             "Land softly with your knees in line with your toes. Bring your arms fully overhead on each jump."),
-    Exercise(12102, "High knees", "Cardio", "Bodyweight",
-             "Stay tall and drive your knees toward hip height. Pump your arms and land lightly on the balls of your feet."),
-    Exercise(12103, "Shadow boxing", "Cardio", "Bodyweight",
-             "Keep your hands up by your face and your knees soft. Punch with control and bring each hand back to guard."),
-)
+def burst(guide: Exercise) -> CardioOption:
+    """A bodyweight move done 40 s on, 20 s rest, priced as circuit training (02035, 02040)."""
+    return CardioOption(guide, {"Easy": 5.0, "Moderate": 7.5}, "hiit", home=True, bursts=True)
 
-# The one place to add cardio: planning, logging, calories, the AI prompts and validation all read it.
+
+# The one place to add cardio: mixes, logging, calories, the AI prompts and validation all read it.
 CARDIO = {option.guide.id: option for option in (
     CardioOption(Exercise(12001, "Indoor cycling", "Cardio", "Stationary bike",
                           "Adjust the saddle so your knee stays slightly bent at the bottom of the stroke. Pedal smoothly."),
@@ -112,15 +109,17 @@ CARDIO = {option.guide.id: option for option in (
                  {"Easy": 3.5, "Moderate": 5.0}, "other"),  # 01210, 02048
     CardioOption(Exercise(12005, "Skipping", "Cardio", "Jump rope",
                           "Keep your elbows close and turn the rope with your wrists. Jump just high enough and land softly."),
-                 {"Easy": 8.3, "Moderate": 11.8}, "other"),  # 15552, 15551
-    CardioOption(Exercise(12006, "Home cardio circuit", "Cardio", "No equipment",
-                          "Do each move for 40 seconds, then rest for 20 seconds. Repeat the round until your time is up."),
-                 {"Easy": 5.0, "Moderate": 7.5}, "hiit", tuple(move.id for move in CIRCUIT_MOVES)),  # 02035, 02040
+                 {"Easy": 8.3, "Moderate": 11.8}, "other", home=True),  # 15552, 15551
+    burst(Exercise(12101, "Jumping jacks", "Cardio", "Bodyweight",
+                   "Land softly with your knees in line with your toes. Bring your arms fully overhead on each jump.")),
+    burst(Exercise(12102, "High knees", "Cardio", "Bodyweight",
+                   "Stay tall and drive your knees toward hip height. Pump your arms and land lightly on the balls of your feet.")),
+    burst(Exercise(12103, "Shadow boxing", "Cardio", "Bodyweight",
+                   "Keep your hands up by your face and your knees soft. Punch with control and bring each hand back to guard.")),
 )}
 
 # These guides have duration-based instructions and do not belong in the strength set/rep catalog.
 EXTRA_GUIDES = {ex.id: ex for ex in (
-    *CIRCUIT_MOVES,
     *(option.guide for option in CARDIO.values()),
     Exercise(11001, "Arm circles", "Warm-up", "Bodyweight",
              "Extend your arms to the sides. Make small, slow circles in each direction within a comfortable range."),

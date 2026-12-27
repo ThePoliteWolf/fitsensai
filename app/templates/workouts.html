@@ -71,10 +71,9 @@
     <p id="settings-feedback" role="status"></p>
   </template>
   <template id="cardio-settings">
-    <fieldset><legend>Type</legend><div class="w-options">
-      {% for option in cardio_choices %}
-      <label><input type="radio" name="cardio-kind" value="{{ option.id }}" {% if loop.first %}checked{% endif %}><span>{{ option.name }}</span></label>
-      {% endfor %}
+    <fieldset><legend>Where?</legend><div class="w-options">
+      <label><input type="radio" name="cardio-place" value="Full gym" checked><span>Gym</span></label>
+      <label><input type="radio" name="cardio-place" value="Bodyweight"><span>Home, no machines</span></label>
     </div></fieldset>
     <fieldset><legend>How much time?</legend><div class="w-options">
       {% for minutes in [10, 15, 20, 30, 45] %}
@@ -86,6 +85,7 @@
       <label><input type="radio" name="cardio-effort" value="{{ effort }}" {% if loop.first %}checked{% endif %}><span>{{ effort }}</span></label>
       {% endfor %}
     </div></fieldset>
+    <p class="w-muted">We’ll mix the cardio for you. Choose New variation for a different mix.</p>
     <button class="btn-primary" data-do="plan-cardio">Show workout</button>
     <p id="settings-feedback" role="status"></p>
   </template>

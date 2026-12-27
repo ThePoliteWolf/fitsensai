@@ -27,6 +27,8 @@
 #workouts h2{font-size:19px}
 #workouts h3{font-size:16px}
 #workouts .field{margin-top:5px;font-weight:500}
+/* Worked out for you (cardio-only minutes): looks fixed, keeps full text contrast. */
+#workouts .field[readonly]{border-style:dashed;background:transparent;cursor:default}
 .w-muted,#w-status,#w-error,#record-status:not(:empty){font-size:13px;color:var(--w-sub);line-height:1.55}
 #w-status,#w-error{position:sticky;top:6px;z-index:6;margin:10px 0;padding:12px;border-radius:14px;background:var(--w-tone);color:var(--w-link);box-shadow:0 3px 20px #13093012}
 #w-error{background:#fff2cf;color:#803400}

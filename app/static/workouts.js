@@ -183,7 +183,7 @@
         if (result.minutes) draft.minutes = result.minutes;
         if (result.cardio) {
           draft.cardio = result.cardio;
-          if (!draft.moves.length && draft.name === 'Strength workout') draft.name = exercises.get(result.cardio.id).name;
+          if (!draft.moves.length && draft.name === 'Strength workout') draft.name = cardioName(result.cardio);
         }
         if (result.training) {
           draft.training = result.training;
@@ -248,16 +248,14 @@
     if (savedId) notice('Reusing your saved routine. Choose New variation for a fresh plan.');
   }
 
-  function cardioInfo(block) {
-    return block.minutes+' min · '+block.effort+' effort';
-  }
+  const cardioMinutes = cardio => cardio.intervals.reduce((total, block) => total + block.minutes, 0);
+  const cardioName = cardio => cardio.intervals.length === 1 ? exercises.get(cardio.intervals[0].id).name : 'Cardio mix';
+  const cardioInfo = (minutes, effort) => minutes+' min · '+effort+' effort';
 
-  // A circuit has no animation of its own, so list its moves, each with a 3D guide.
-  function cardioRows(block) {
-    const moves = cardioOptions[block.id].circuit;
-    if (!moves.length) return row(block.id, 'browse:'+block.id, cardioInfo(block));
-    return muted(esc(exercises.get(block.id).name+' · '+cardioInfo(block)+'. '+exercises.get(block.id).cue))+
-      moves.map(id => row(id, 'browse:'+id, '40 s on · 20 s rest')).join('');
+  function cardioRows(cardio) {
+    return muted(esc(cardioInfo(cardioMinutes(cardio), cardio.effort)))+
+      cardio.intervals.map(block => row(block.id, 'browse:'+block.id,
+        block.minutes+' min'+(cardioOptions[block.id].bursts ? ' · 40 s on, 20 s rest' : ''))).join('');
   }
 
   function warmupSection(groups) {
@@ -269,13 +267,14 @@
 
   function review() {
     const p = plan.preferences;
-    const cardio = p.cardio;
+    const cardio = plan.cardio;
     const hasStrength = plan.moves.length > 0;
     const kind = hasStrength ? (cardio ? 'Strength + cardio' : 'Strength') : 'Cardio';
+    const mixable = !hasStrength && p.cardio.id == null;
     page('review', 'Your workout', `
       <section class="workout-banner"><span>${kind} · ${esc(hasStrength ? p.level : cardio.effort)}</span>
         <h1>${esc(plan.name)}</h1>
-        <p>${p.minutes} min target &nbsp; · &nbsp; ${hasStrength ? totalSets(plan.moves)+' sets' : esc(exercises.get(cardio.id).equipment)}</p>
+        <p>${p.minutes} min target &nbsp; · &nbsp; ${hasStrength ? totalSets(plan.moves)+' sets' : cardio.intervals.length+(cardio.intervals.length === 1 ? ' activity' : ' activities')}</p>
       </section>
       ${planDescription ? '<div class="w-row w-request-summary"><p><strong>Your request</strong><br>'+esc(planDescription)+'</p>'+
         button('edit-request','Edit request')+'</div>' : ''}
@@ -283,7 +282,7 @@
       ${hasStrength ? '<div class="w-row"><h2>Exercises</h2>'+button('vary','↻ New variation')+'</div>' : ''}
       ${plan.moves.map((m,i)=> row(m.id, 'detail:'+i, setInfo(m)+' · '+m.rest+'s rest')).join('')}
       ${hasStrength ? muted(esc(p.equipment)+' · Tap an exercise for the form guide or to swap it.') : ''}
-      ${cardio ? '<h2>'+ (hasStrength ? 'Cardio finisher' : 'Cardio')+'</h2>'+cardioRows(cardio) : ''}
+      ${cardio ? '<div class="w-row"><h2>'+(hasStrength ? 'Cardio finisher' : 'Cardio')+'</h2>'+(mixable ? button('vary','↻ New variation') : '')+'</div>'+cardioRows(cardio) : ''}
       ${button('post','Log this workout','btn-primary')}
       ${button(savedId?'saved':'save',savedId?'View saved routines':'Save routine','w-link')}
     `, '#planner');
@@ -292,7 +291,7 @@
   function savedPage() {
     page('saved','Saved routines', '<h1>Your routines</h1>' + (saved.length ? saved.map(({plan:p,id})=>
       '<div class="w-row">'+button('open:'+id, '<span>'+esc(p.name)+
-        '<small>'+p.preferences.minutes+' min · '+(p.preferences.cardio ? cardioInfo(p.preferences.cardio)+' cardio' : p.moves.length+' exercises')+'</small></span>', 'w-lift card')+
+        '<small>'+p.preferences.minutes+' min · '+(p.preferences.cardio ? cardioInfo(p.preferences.cardio.minutes, p.preferences.cardio.effort)+' cardio' : p.moves.length+' exercises')+'</small></span>', 'w-lift card')+
         button('remove:'+id,'Remove','w-link')+'</div>').join('') : muted('Save a workout to repeat it here.')) +
       button('planner','Plan a workout','btn-primary'));
   }
@@ -349,7 +348,7 @@
   }
 
   function makeDraft(moves = [], minutes = 30, name = 'Strength workout', cardio = null) {
-    draft = {name, minutes, cardio:cardio && {...cardio}, sessionOnly:!!cardio && !moves.length, training:defaultTraining, calories:null, token:crypto.randomUUID(), moves:moves.map(m=>({...m,on:true})),quick:!moves.length && !cardio};
+    draft = {name, minutes, cardio:cardio && copy(cardio), sessionOnly:!!cardio && !moves.length, training:defaultTraining, calories:null, token:crypto.randomUUID(), moves:moves.map(m=>({...m,on:true})),quick:!moves.length && !cardio};
     showLog();
   }
   function logRow(m,i) {
@@ -362,19 +361,20 @@
   }
   function cardioFields() {
     if (!draft.cardio) return '';
-    return '<div class="card w-stack"><h2>'+esc(exercises.get(draft.cardio.id).name)+'</h2>'+
-      (draft.cardioOnly ? '' : '<label>Cardio minutes (included in total)<input class="field" type="number" id="cardio-minutes" min="0" max="600" value="'+draft.cardio.minutes+'"></label>')+
-      '<label>Effort<select class="field" id="log-effort">'+Object.keys(cardioOptions[draft.cardio.id].met).map(e =>
+    return '<div class="card w-stack"><h2>Cardio</h2>'+(draft.cardioOnly ? '' : muted('Included in your minutes trained.'))+
+      draft.cardio.intervals.map((block, i) => '<label>'+esc(exercises.get(block.id).name)+' (minutes)'+
+        '<input class="field" type="number" data-interval="'+i+'" min="0" max="600" inputmode="numeric" value="'+block.minutes+'"></label>').join('')+
+      '<label>Effort<select class="field" id="log-effort">'+Object.keys(cardioOptions[draft.cardio.intervals[0].id].met).map(e =>
         '<option'+(e===draft.cardio.effort ? ' selected' : '')+'>'+e+'</option>').join('')+'</select></label></div>';
   }
 
   function showLog() {
-    draft.cardioOnly = !!draft.cardio && !draft.moves.length && draft.cardio.minutes === draft.minutes;
+    draft.cardioOnly = !!draft.cardio && !draft.moves.length && cardioMinutes(draft.cardio) === draft.minutes;
     page('log','Log workout', `
       <h1>${draft.id?'Edit workout':draft.quick?'Quick log':'What did you do?'}</h1>
       <div id="log-voice"></div>
       <label>Session name<input class="field" id="session-name" maxlength="48" value="${esc(draft.name)}"></label>
-      <label>Minutes trained<input class="field" id="minutes" type="number" min="1" max="600" inputmode="numeric" value="${draft.minutes}"></label>
+      <label>Minutes trained${draft.cardioOnly ? ' (your cardio added up)' : ''}<input class="field" id="minutes" type="number" min="1" max="600" inputmode="numeric" value="${draft.minutes}" ${draft.cardioOnly ? 'readonly' : ''}></label>
       ${cardioFields()}
       <section class="card w-energy" aria-label="Workout calories">
         <p id="burn-estimate" role="status"></p>
@@ -412,21 +412,21 @@
     } else if (draft.cardio && !validCardioTime()) {
       output.textContent = 'Check the cardio minutes within your total session time.';
     } else if (kg) {
-      const block = draft.cardio;
-      const cardioMinutes = block?.minutes ?? 0;
-      const weightedMinutes = trainingMET[draft.training] * (draft.minutes - cardioMinutes) +
-        (block ? cardioOptions[block.id].met[block.effort] * cardioMinutes : 0);
+      const cardio = draft.cardio;
+      const cardioTime = cardio ? cardioMinutes(cardio) : 0;
+      const weightedMinutes = trainingMET[draft.training] * (draft.minutes - cardioTime) + (cardio ? cardio.intervals.reduce(
+        (total, block) => total + cardioOptions[block.id].met[cardio.effort] * block.minutes, 0) : 0);
       const kcal = Math.round(weightedMinutes * kg / 60);
-      output.textContent = 'About '+kcal+' kcal total · '+draft.minutes+' min · '+(draft.cardioOnly ? draft.cardio.effort+' cardio' : cardioMinutes ? 'Strength + cardio' : draft.training);
+      output.textContent = 'About '+kcal+' kcal total · '+draft.minutes+' min · '+(draft.cardioOnly ? cardio.effort+' cardio' : cardioTime ? 'Strength + cardio' : draft.training);
     } else {
       output.textContent = 'Add a weight in Progress for an estimate, or save without calories.';
     }
   }
 
   function validCardioTime() {
-    const minutes = draft.cardio.minutes;
-    return Number.isInteger(minutes) && minutes >= 0 && minutes <= draft.minutes &&
-      (!draft.moves.some(m => m.on) || minutes < draft.minutes);
+    const minutes = cardioMinutes(draft.cardio);
+    return draft.cardio.intervals.every(block => Number.isInteger(block.minutes) && block.minutes >= 0 && block.minutes <= 600) &&
+      minutes <= draft.minutes && (!draft.moves.some(m => m.on) || minutes < draft.minutes);
   }
 
   function displayRows() {
@@ -452,12 +452,15 @@
     const moves = draft.moves.filter(m=>m.on).map(({id,sets,reps})=>({id,sets,reps}));
     if (draft.quick && $('#workout-text').value.trim()) throw new Error('Apply your description before saving.');
     if (draft.cardio && !validCardioTime()) throw new Error('Check the cardio minutes within your total session time.');
-    if (!moves.length && !draft.cardio?.minutes && (!draft.sessionOnly || draft.moves.length)) throw new Error('Select at least one exercise.');
+    const cardioTime = draft.cardio ? cardioMinutes(draft.cardio) : 0;
+    if (!moves.length && !cardioTime && (!draft.sessionOnly || draft.moves.length)) throw new Error('Select at least one exercise.');
     if (!draft.name.trim()) throw new Error('Give the workout a name.');
     if (!Number.isInteger(draft.minutes)||draft.minutes<1||draft.minutes>600) throw new Error('Enter 1 to 600 minutes.');
-    for(const field of all('#burn, [data-index]:enabled')) if(!field.reportValidity()) return;
+    for(const field of all('#burn, [data-index]:enabled, [data-interval]')) if(!field.reportValidity()) return;
+    // Drop activities set to 0 minutes, i.e. skipped on the day.
+    const cardio = cardioTime ? {effort:draft.cardio.effort, intervals:draft.cardio.intervals.filter(block => block.minutes > 0)} : null;
     const result = await request('log'+(draft.id?'?activity='+draft.id:''),{
-      name:draft.name,minutes:draft.minutes,training:draft.training,calories:draft.calories,cardio:draft.cardio?.minutes ? draft.cardio : null,moves,token:draft.token
+      name:draft.name,minutes:draft.minutes,training:draft.training,calories:draft.calories,cardio,moves,token:draft.token
     },'Saving…');
     location.replace('/workouts?activity='+result.id);
   }
@@ -466,15 +469,15 @@
   root.addEventListener('input', event => {
     const el = event.target;
     if (el.id==='session-name') draft.name=el.value;
-    if (el.id==='minutes') {
-      draft.minutes = Number(el.value);
-      if (draft.cardioOnly) draft.cardio.minutes = draft.minutes;
+    if (el.id==='minutes') draft.minutes = Number(el.value);
+    if (el.dataset.interval!=null) {
+      draft.cardio.intervals[+el.dataset.interval].minutes = Number(el.value);
+      if (draft.cardioOnly) $('#minutes').value = draft.minutes = cardioMinutes(draft.cardio);
     }
-    if (el.id==='cardio-minutes') draft.cardio.minutes=Number(el.value);
     if (el.id==='log-effort') draft.cardio.effort=el.value;
     if (el.id==='burn') draft.calories=el.value?Number(el.value):null;
     if (el.id==='training') draft.training=el.value;
-    if (['minutes','burn','training','cardio-minutes','log-effort'].includes(el.id)) updateBurn();
+    if (['minutes','burn','training','log-effort'].includes(el.id) || el.dataset.interval!=null) updateBurn();
     if (el.dataset.index!=null) draft.moves[+el.dataset.index][el.dataset.key]=Number(el.value);
     if (el.dataset.tick!=null) {
       draft.moves[+el.dataset.tick].on=el.checked;
@@ -493,13 +496,13 @@
       case 'cardio': modal('Plan cardio', $('#cardio-settings').innerHTML);break;
       case 'plan-cardio': {
         const minutes = Number($('[name=cardio-time]:checked').value);
-        const cardio = {id:Number($('[name=cardio-kind]:checked').value), minutes, effort:$('[name=cardio-effort]:checked').value};
-        await generate({groups:[], minutes, level:'Beginner', equipment:'Full gym', exclude:[], cardio});
+        const cardio = {minutes, effort:$('[name=cardio-effort]:checked').value};
+        await generate({groups:[], minutes, level:'Beginner', equipment:$('[name=cardio-place]:checked').value, exclude:[], cardio});
         break;
       }
       case 'muscle': muscleSettings(first);break;
       case 'generate': await generate(manualPreferences());break;
-      case 'vary': await generate(plan.preferences, plan.moves.map(m=>m.id), planDescription);break;
+      case 'vary': await generate(plan.preferences, (plan.moves.length ? plan.moves : plan.cardio.intervals).map(m=>m.id), planDescription);break;
       case 'review': review();break;
       case 'close': dialog.close();break;
       case 'save':
@@ -527,7 +530,7 @@
       case 'swap': stopAudio();library('replace',id);break;
       case 'replace': plan.moves[Number(second)].id=id;savedId=null;review();break;
       case 'speak': speak();break;
-      case 'post':makeDraft(plan.moves,plan.preferences.minutes,plan.name,plan.preferences.cardio);break;
+      case 'post':makeDraft(plan.moves,plan.preferences.minutes,plan.name,plan.cardio);break;
       case 'quick':makeDraft();break;
       case 'add':
         if(draft.moves.length>=30)throw new Error('Log up to 30 exercises at once.');
@@ -537,7 +540,7 @@
         dialog.close();displayRows();$('#entries').lastElementChild.scrollIntoView({block:'center'});break;
       case 'submitLog':await saveLog();break;
       case 'summary':summary();break;
-      case 'edit':draft={...entry,cardio:entry.cardio && {...entry.cardio},training:entry.training || defaultTraining,sessionOnly:!entry.moves.length,moves:entry.moves.map(m=>({...m,on:true}))};showLog();break;
+      case 'edit':draft={...entry,cardio:entry.cardio && copy(entry.cardio),training:entry.training || defaultTraining,sessionOnly:!entry.moves.length,moves:entry.moves.map(m=>({...m,on:true}))};showLog();break;
     }
   }
   root.addEventListener('click', event => {

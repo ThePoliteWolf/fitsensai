@@ -1,8 +1,9 @@
 """Build a short, constrained workout from local IDs. Never use generated form or media URLs."""
 import json
-from typing import Literal, Self
+import random
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from app.exercises import CARDIO, EXERCISES, GROUPS, GUIDES, MOTIONS
 from app.parser import AskLLM, ParseError
@@ -24,23 +25,67 @@ class Strict(BaseModel):
 
 # Shown to the AI as the only cardio it may pick, e.g. "12005 Skipping (Jump rope)".
 CARDIO_CHOICES = "; ".join(f"{i} {option.guide.name} ({option.guide.equipment})" for i, option in CARDIO.items())
+MAX_MIX = 4  # activities in one cardio mix, so nobody changes machines every few minutes
+Effort = Literal["Easy", "Moderate"]
+
+
+def offered(value: int) -> int:
+    if value not in CARDIO:
+        raise ValueError("Unknown cardio option.")
+    return value
+
+
+CardioId = Annotated[int, AfterValidator(offered)]
+
+
+def cardio_pool(equipment: str) -> list[int]:
+    """Gym plans can use every cardio option; plans without machines only the ones done at home."""
+    allowed = EQUIPMENT[equipment]
+    gym = allowed is None or "Machine" in allowed
+    return [i for i, option in CARDIO.items() if gym or option.home]
+
+
+class CardioRequest(Strict):
+    """What was asked for: time and effort, plus an activity only when one was named ("15 min skipping")."""
+    minutes: int = Field(ge=1, le=600)
+    effort: Effort
+    id: CardioId | None = None
+
+
+class Interval(Strict):
+    id: CardioId
+    minutes: int = Field(ge=1, le=600)
 
 
 class Cardio(Strict):
-    id: int
-    minutes: int = Field(ge=1, le=600)
-    effort: Literal["Easy", "Moderate"]
+    """Cardio as planned or done: one effort and one or more different activities, in order."""
+    effort: Effort
+    intervals: list[Interval] = Field(min_length=1, max_length=len(CARDIO))
 
-    @field_validator("id")
-    @classmethod
-    def offered(cls, value: int) -> int:
-        if value not in CARDIO:
-            raise ValueError("Unknown cardio option.")
-        return value
+    @model_validator(mode="after")
+    def distinct(self) -> Self:
+        if len({i.id for i in self.intervals}) != len(self.intervals):
+            raise ValueError("Each cardio activity may appear only once.")
+        return self
+
+    @property
+    def minutes(self) -> int:
+        return sum(i.minutes for i in self.intervals)
+
+    @property
+    def weighted_minutes(self) -> float:
+        """MET-minutes for the calorie estimate, each activity at its own rate."""
+        return sum(CARDIO[i.id].met[self.effort] * i.minutes for i in self.intervals)
+
+    @property
+    def activity(self) -> str:
+        """The activity type to log: the one every interval shares, or "other" for a mix."""
+        kinds = {CARDIO[i.id].activity for i in self.intervals}
+        return kinds.pop() if len(kinds) == 1 else "other"
 
 
 class Preferences(Strict):
-    cardio: Cardio | None = None
+    cardio: CardioRequest | None = None
     groups: list[str] = Field(max_length=2)
     equipment: str
     level: str
@@ -105,10 +150,17 @@ class Routine(Strict):
     moves: list[Planned] = Field(max_length=6)
     name: str = Field(min_length=1, max_length=48)
     preferences: Preferences
+    cardio: Cardio | None = None
 
     @model_validator(mode="after")
     def compatible(self) -> Self:
         pref = self.preferences
+        wish, cardio = pref.cardio, self.cardio
+        if wish or cardio:
+            allowed = {wish.id} if wish and wish.id is not None else set(cardio_pool(pref.equipment))
+            if not (wish and cardio and (cardio.effort, cardio.minutes) == (wish.effort, wish.minutes)
+                    and {i.id for i in cardio.intervals} <= allowed):
+                raise ValueError("Cardio does not match your settings.")
         ids = {m.id for m in self.moves}
         if len(ids) != len(self.moves) or not ids.issubset(pref.candidates()) or len(ids) > pref.limit():
             raise ValueError("Exercises do not match your settings.")
@@ -184,8 +236,9 @@ pain, medical requests or unsupported constraints. Never give medical advice. Re
     if description.mode == "plan":
         instructions += f"""Return {{"groups":["Chest"],"minutes":30,"level":"Beginner","equipment":"Full gym","exclude":[]}}.
 Use one or two of {GROUPS} for strength; use [] for cardio alone.
-For supported cardio add "cardio": {{"id":12001,"minutes":20,"effort":"Easy"}}. Cardio IDs: {CARDIO_CHOICES}.
-Default generic cardio to cycling.
+For cardio add "cardio": {{"minutes":20,"effort":"Easy"}}; the app mixes cardio activities itself.
+Add "id" to cardio only when one specific activity is requested. Cardio IDs: {CARDIO_CHOICES}.
+For cardio at home or without machines use equipment "Bodyweight".
 Effort is Easy (default) or Moderate. Only use supported activities and effort levels.
 For cardio, minutes is total workout time INCLUDING cardio. For cardio alone both durations are equal.
 For strength followed by cardio, reserve the requested cardio time; assume 30 strength minutes if unspecified.
@@ -197,8 +250,8 @@ For requests outside these choices return {{}}. For exclusions return the exerci
 Use null for unknown minutes. Only include exercises actually mentioned.
 Use "Circuit training" when a circuit is described, "Vigorous strength training" only for explicitly
 vigorous lifting, and "Strength training" for regular lifting. Use null if no training type is clear.
-For completed supported cardio use a separate "cardio" field with id ({CARDIO_CHOICES}),
-minutes and effort ("Easy" by default or "Moderate").
+For completed cardio add "cardio": {{"effort":"Easy","intervals":[{{"id":12003,"minutes":10}}]}} with one
+interval per stated activity. Cardio IDs: {CARDIO_CHOICES}. Effort is "Easy" by default or "Moderate".
 Do not give cardio sets or reps. Use total elapsed minutes including cardio. Only log stated durations.
 A named session with a duration can have an empty moves list. Use null for missing sets or reps.
 Do not invent exercises or infer vigorous effort from exercise names, reps or experience."""
@@ -220,10 +273,26 @@ Do not invent exercises or infer vigorous effort from exercise names, reps or ex
         raise ParseError("Couldn’t match that request. Choose exercises manually. For pain or injury, seek qualified guidance.") from exc
 
 
-def generate(req: PlanRequest, ask: AskLLM) -> Routine:
+def cardio_mix(pref: Preferences, avoid: list[int], rng: random.Random) -> Cardio:
+    """Fill the cardio time with up to MAX_MIX different activities, split evenly in whole minutes."""
+    wish = pref.cardio
+    if wish.id is not None:
+        ids = [wish.id]
+    else:
+        pool = cardio_pool(pref.equipment)
+        ids = rng.sample(pool, min(MAX_MIX, len(pool), max(1, wish.minutes // 5)))
+        if ids == avoid:  # a new variation must look different
+            ids = ids[1:] + ids[:1] if len(ids) > 1 else rng.sample([i for i in pool if i not in avoid], 1)
+    base, extra = divmod(wish.minutes, len(ids))
+    return Cardio(effort=wish.effort, intervals=[Interval(id=i, minutes=base + (n < extra)) for n, i in enumerate(ids)])
+
+
+def generate(req: PlanRequest, ask: AskLLM, rng: random.Random | None = None) -> Routine:
     pref = req.preferences
-    if not pref.groups and pref.cardio:
-        return Routine(name=GUIDES[pref.cardio.id].name, preferences=pref, moves=[])
+    cardio = cardio_mix(pref, req.previous, rng or random.Random()) if pref.cardio else None
+    if not pref.groups and cardio:
+        name = GUIDES[cardio.intervals[0].id].name if len(cardio.intervals) == 1 else "Cardio mix"
+        return Routine(name=name, preferences=pref, moves=[], cardio=cardio)
     # Keep older routines valid, but only recommend moves with an interactive guide.
     ids = [i for i in pref.candidates() if i in MOTIONS]
     if set(pref.groups) != {EXERCISES[i].group for i in ids}:
@@ -244,6 +313,6 @@ For a variation, change exercises if possible, otherwise change order or sets. N
         moves = Selection.model_validate_json(raw).moves
         if any(move.id not in ids for move in moves):
             raise ValueError("Exercise outside the supplied 3D options.")
-        return Routine(name=" + ".join(pref.groups) + " day", moves=moves, preferences=pref)
+        return Routine(name=" + ".join(pref.groups) + " day", moves=moves, preferences=pref, cardio=cardio)
     except ValueError as exc:
         raise ParseError("The suggested session didn’t fit your settings. Adjust them or try again.") from exc

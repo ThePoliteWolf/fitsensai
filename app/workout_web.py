@@ -54,13 +54,13 @@ def page(request: Request, user: User = Depends(current_user), session: Session 
                    weight_kg=a.workout.weight_kg, cardio=a.workout.cardio)
     equipment = {name: sorted(items) if items is not None else None
                  for name, items in workouts.EQUIPMENT.items()}
-    cardio = {i: {"met": option.met, "circuit": option.circuit} for i, option in CARDIO.items()}
+    cardio = {i: {"met": option.met, "bursts": option.bursts} for i, option in CARDIO.items()}
     data = dict(catalog=list(catalog()), saved=entries, log=log, trainingMET=workouts.TRAINING_MET,
                 defaultTraining=workouts.DEFAULT_TRAINING, warmups=WARMUPS, cardio=cardio,
                 weight=activities.body_weight(session, user.owner), equipment=equipment)
     return templates.TemplateResponse(request, "workouts.html", {
         "data": data, "groups": GROUPS, "levels": workouts.LEVELS, "durations": workouts.DURATIONS,
-        "languages": SPOKEN, "cardio_choices": [option.guide for option in CARDIO.values()],
+        "languages": SPOKEN,
     }, headers=PRIVATE)
 
 
@@ -145,12 +145,12 @@ def log_workout(body: workouts.Completed, activity: int | None = None, user: Use
         cardio = body.cardio
         weighted_minutes = workouts.TRAINING_MET[training] * (body.minutes - (cardio.minutes if cardio else 0))
         if cardio:
-            weighted_minutes += CARDIO[cardio.id].met[cardio.effort] * cardio.minutes
+            weighted_minutes += cardio.weighted_minutes
         row.calories = body.calories if body.calories is not None else (
             int(weighted_minutes * weight / 60 + 0.5) if weight else 0)
     workout.cardio = body.cardio.model_dump() if body.cardio else None
     cardio_only = body.cardio and body.minutes == body.cardio.minutes
-    row.kind = CARDIO[body.cardio.id].activity if cardio_only else "gym"
+    row.kind = body.cardio.activity if cardio_only else "gym"
     row.minutes = body.minutes
     row.workout.manual_calories = body.calories is not None
     row.workout.name = body.name

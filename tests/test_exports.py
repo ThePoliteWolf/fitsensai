@@ -1,18 +1,12 @@
 """CSV export of a person's own data."""
 
-import csv
-import io
 from datetime import date, datetime
 
 from sqlalchemy import select
 
 from app.exports import _safe
 from app.models import Activity, Meal, MealItem, User, WeightEntry
-from tests.helpers import HTMX, item_form
-
-
-def rows_of(response) -> list[list[str]]:
-    return list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
+from tests.helpers import HTMX, item_form, rows_of
 
 
 def my_owner(client, email: str = "me@example.com") -> str:

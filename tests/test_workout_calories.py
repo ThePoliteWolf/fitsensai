@@ -45,14 +45,16 @@ def test_voice_log_reads_training_and_minutes_in_one_call():
 
 
 def test_cardio_plan_save_reuse_and_log_without_reps(logged_in):
-    cardio = {"id": 12001, "minutes": 20, "effort": "Moderate"}
-    prefs = {"groups": [], "minutes": 20, "equipment": "Full gym", "level": "Beginner", "cardio": cardio}
+    wish = {"minutes": 20, "effort": "Moderate"}
+    prefs = {"groups": [], "minutes": 20, "equipment": "Full gym", "level": "Beginner", "cardio": wish}
     result = logged_in.post("/workouts/plan", json={"preferences": prefs}).json()
     assert result["plan"]["moves"] == []
-    assert result["plan"]["preferences"]["cardio"] == cardio
+    assert result["plan"]["preferences"]["cardio"] == {**wish, "id": None}  # no activity named, so it is mixed
     routine = logged_in.post("/workouts/routines", json=result["plan"]).json()
-    assert logged_in.post("/workouts/plan", json={"preferences": prefs}).json()["id"] == routine["id"]
+    replay = logged_in.post("/workouts/plan", json={"preferences": prefs}).json()
+    assert (replay["id"], replay["plan"]["cardio"]) == (routine["id"], result["plan"]["cardio"])  # same mix again
     set_weight(logged_in, 60)
+    cardio = {"effort": "Moderate", "intervals": [{"id": 12001, "minutes": 20}]}
     entry = saved(logged_in, payload(minutes=20, moves=[], cardio=cardio))
     assert (entry["cardio"], entry["burned"]) == (cardio, 100)
     body = payload(minutes=30, cardio=cardio)
@@ -62,10 +64,10 @@ def test_cardio_plan_save_reuse_and_log_without_reps(logged_in):
 
 def test_cardio_finisher_reserves_strength_time():
     prefs = workouts.Preferences(groups=["Chest"], minutes=30, equipment="Full gym", level="Beginner",
-                                 cardio=workouts.Cardio(id=12001, minutes=10, effort="Easy"))
+                                 cardio=workouts.CardioRequest(minutes=10, effort="Easy"))
     def ask(prompt, payload):
         assert json.loads(payload)["settings"]["minutes"] == 20
         return '{"moves":[{"id":75,"reps":8,"sets":2,"rest":60}]}'
     routine = workouts.generate(workouts.PlanRequest(preferences=prefs), ask)
-    assert routine.preferences.cardio.minutes == 10
+    assert routine.cardio.minutes == 10
     assert [m.id for m in routine.moves] == [75]

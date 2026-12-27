@@ -1,5 +1,7 @@
 """Shared test data and helpers (fixtures live in conftest.py)."""
 
+import csv
+import io
 import json
 import re
 from html import unescape
@@ -55,3 +57,8 @@ def saved_workout(browser, body, activity=None):
 def set_weight(browser, kg):
     day = browser.app.state.settings.today()
     browser.post("/weight", data={"day": day.isoformat(), "weight_kg": kg})
+
+
+def rows_of(response) -> list[list[str]]:
+    """The rows of a downloaded CSV export, header first."""
+    return list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))

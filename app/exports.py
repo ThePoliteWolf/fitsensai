@@ -83,7 +83,8 @@ def workout_csv(session: Session, owner: str, timezone: str) -> str:
             for move in workout.moves:
                 yield session_fields + [GUIDES[move["id"]].name, move["sets"], move["reps"], "", ""]
             if cardio := workout.cardio:
-                yield session_fields + [GUIDES[cardio["id"]].name, "", "", cardio["minutes"], cardio["effort"]]
+                for interval in cardio["intervals"]:
+                    yield session_fields + [GUIDES[interval["id"]].name, "", "", interval["minutes"], cardio["effort"]]
 
     return _csv(["Date", "Workout", "Exercise", "Sets", "Reps per set", "Cardio minutes", "Effort"], rows())
 
