@@ -1,6 +1,7 @@
 from datetime import UTC, date, datetime
+from typing import Optional
 
-from sqlalchemy import Date, DateTime, ForeignKey, Text, UniqueConstraint, true
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Text, UniqueConstraint, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -104,6 +105,28 @@ class Activity(Base):
     minutes: Mapped[int]
     calories: Mapped[float]  # estimated, or typed in by the person
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+    workout: Mapped[Optional["WorkoutLog"]] = relationship(cascade="all, delete-orphan")
+
+
+class WorkoutLog(Base):
+    """Snapshot at save time. Deleting a routine has no effect on past workouts."""
+
+    __tablename__ = "workout_logs"
+
+    activity_id: Mapped[int] = mapped_column(ForeignKey("activities.id", ondelete="CASCADE"), primary_key=True)
+    token: Mapped[str] = mapped_column(unique=True)
+    name: Mapped[str]
+    moves: Mapped[list[dict]] = mapped_column(JSON)
+    manual_calories: Mapped[bool]
+
+
+class WorkoutRoutine(Base):
+    __tablename__ = "workout_routines"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner: Mapped[str] = mapped_column(index=True)
+    plan: Mapped[dict] = mapped_column(JSON)
 
 
 class Meal(Base):

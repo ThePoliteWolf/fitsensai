@@ -18,10 +18,47 @@ FitSensAI then **answers out loud in the language you spoke**: what it heard, ro
 
 - **Nutrition goals.** Set daily targets and follow your calorie and macro totals as you log meals. Optional calorie carry-over adjusts the next day’s calorie target.
 - **Meal coach.** Choose Veg, Veg + egg, or Non-veg. Sarvam 105B ranks meal ideas from a diet-filtered catalog using your saved meals and remaining daily targets.
+- **Workout planner.** Create a strength routine, follow it with a rest timer or log the exercises you completed on your own.
 - **Activity.** Log an exercise and its duration for a calorie-burn estimate, or enter the reading from your watch. The Activity section displays these calories separately from your food target.
 - **Progress.** Record weigh-ins, view your weight trend and see 14 days of calorie intake. After you log at least three of the last seven completed days, the Progress page compares your average intake with your target.
 
 Each account has its own log, goals and saved foods. In **Account**, you can change the theme, turn off Hinglish meal reactions or delete your data.
+
+## Plan or log a workout
+
+Open **Workout** and pick up to two muscle groups, your equipment, experience and time. You can also type or record “Aaj chest aur triceps, full gym, 30 minutes.” Review the transcript, tap **Apply**, check the settings and select **Create my workout**. Sarvam 105B selects exercises from a local catalog. The server checks the selections, exclusions, sets, reps and estimated duration.
+
+New plans and swaps use exercises with 3D guides. Tap a movement to see the animation and form cue, or choose **Listen** in your preferred language. Matching saved routines with 3D guides are reused automatically. Choose **New variation** to request another plan.
+
+- **Start workout** tracks completed sets and rest breaks. End the session to review and save your work.
+- **Log completed workout** lets you check off exercises and edit sets, reps and minutes without starting a timer.
+- **Already trained? Quick log** lets you enter a session from scratch. Review it before saving to Activity. You can edit it later or export completed exercises as CSV.
+
+Set `SARVAM_API_KEY` for voice, planning and spoken cues, even if meals use Gemini. Manual logging, browsing the exercise library and training from saved routines work without AI calls.
+
+### Explore an exercise in 3D
+
+Open **Workout → Exercises** and pick a movement. The 3D guide opens automatically, including during guided sets. Drag to rotate, pinch to zoom, slow down playback, switch body models or highlight a muscle. **Compare form** demonstrates common mistakes. Choose **Show correct form** to see the correction from the same angle. These are illustrative animations. The player does not record or assess your own movement.
+
+The browser loads only the selected movement and its required assets from FitSensAI. If playback fails, use **Retry 3D** or follow the form cue. Quick log, history and previously saved routines still support movements that have only written and spoken cues.
+
+<details>
+<summary>3D asset credits and rebuild instructions for contributors</summary>
+
+The [exercise mapping](app/exercise_3d.json) associates stable FitSensAI IDs with 46 movements from [TalktoFit 3D Exercises](https://github.com/cihataykas/talktofit-3d-exercises/tree/f28f0b3bc43bdb826dd366a48aceba1b00261d20). The [MIT notices](app/static/exercises-3d/LICENSES.txt) cover the player and exercise assets by Mustafa Cihat Aykaş, gym3d equipment by devteamdrew and Three.js. See the [upstream asset provenance](https://github.com/cihataykas/talktofit-3d-exercises/blob/f28f0b3bc43bdb826dd366a48aceba1b00261d20/PROVENANCE.md).
+
+The compiled module and selected assets are already included. To rebuild them after changing the mapping, use a separate checkout and Node.js 22 or newer. From the FitSensAI root, run
+
+```bash
+git clone https://github.com/cihataykas/talktofit-3d-exercises.git ../fit-3d-source
+git -C ../fit-3d-source checkout --detach f28f0b3bc43bdb826dd366a48aceba1b00261d20
+npm install --prefix ../fit-3d-source/web --registry=https://registry.npmjs.org --ignore-scripts --save-exact three@0.188.0 esbuild@0.25.12
+uv run python scripts/build_exercises_3d.py ../fit-3d-source
+```
+
+Review equipment, posture and movement against the existing guide for each new mapping. The build copies the files referenced by both body variants. If removing mappings, review unused clips and shared assets separately.
+
+</details>
 
 ## Languages
 

@@ -7,6 +7,7 @@ from sqlalchemy.exc import OperationalError
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import account, activity_web, auth, coach_web, models, progress_web, recap_web, talk_back_web, users, web  # noqa: F401
+from app import workout_web
 from app.config import Settings, get_settings
 from app.db import Base, add_missing_columns, make_engine, make_session_factory
 from app.google_auth import GoogleClient
@@ -82,6 +83,7 @@ def create_app(
     app.include_router(progress_web.router)
     app.include_router(recap_web.router)
     app.include_router(activity_web.router)
+    app.include_router(workout_web.router)
     app.include_router(talk_back_web.router)
 
     @app.get("/healthz", include_in_schema=False)

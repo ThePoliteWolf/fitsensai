@@ -311,16 +311,17 @@ document.addEventListener('click', function (event) {
 $('#review')?.addEventListener('close', stopTalkBack);
 
 // --- 9. Voice input --------------------------------------------------------
-const recordButton = $('#record-meal');
+const workoutMic = document.querySelector('[data-workout-mic]');
+const recordButton = workoutMic || $('#record-meal');
 if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) {
-  const mealField = $('#meal-field');
+  const mealField = workoutMic ? recordButton.form : $('#meal-field');
   const recordStatus = $('#record-status');
   const recordLabel = $('#record-label');
   const recordTimer = $('#record-timer');
   const micIcon = $('#record-mic');
   const stopIcon = $('#record-stop');
-const talkBackSwitch = $('[data-talk-back-switch]');
-  const textField = $('#text');
+  const talkBackSwitch = $('[data-talk-back-switch]');
+  const textField = workoutMic ? $('#workout-text') : $('#text');
   const macroButton = $('[data-send]', recordButton.form);
   const maxRecordingSeconds = 30;
   let recorder;
@@ -331,6 +332,7 @@ const talkBackSwitch = $('[data-talk-back-switch]');
 
   const setVoiceBusy = (busy) => {
     voiceBusy = busy;
+    if (workoutMic) document.dispatchEvent(new CustomEvent('workoutVoice', {detail: busy}));
     macroButton.disabled = busy;
   };
 
@@ -347,8 +349,8 @@ const talkBackSwitch = $('[data-talk-back-switch]');
     micIcon.hidden = recording;
     stopIcon.hidden = !recording;
     recordTimer.hidden = !recording;
-    talkBackSwitch.hidden = recording; // the timer takes its place, so Stop & review doesn't jump to a new line
-    recordLabel.textContent = recording ? 'Stop & review' : 'Record meal';
+    if (talkBackSwitch) talkBackSwitch.hidden = recording; // the timer takes its place, so Stop & review doesn't jump to a new line
+    recordLabel.textContent = recording ? 'Stop & review' : (workoutMic ? 'Record request' : 'Record meal');
   };
 
   const releaseMicrophone = () => {
@@ -366,14 +368,14 @@ const talkBackSwitch = $('[data-talk-back-switch]');
   };
 
   recordButton.disabled = false;
-  talkBackSwitch.hidden = false; // replies only follow recordings, so the switch only matters here
+  if (talkBackSwitch) talkBackSwitch.hidden = false; // replies only follow recordings, so the switch only matters here
   recordButton.addEventListener('click', async () => {
     if (recorder?.state === 'recording') {
       recordButton.disabled = true;
       recorder.stop();
       return;
     }
-    unlockTalkBack(); // must happen inside the tap, before any await
+    if (!workoutMic) unlockTalkBack(); // must happen inside the tap, before any await
     setVoiceBusy(true);
     recordButton.disabled = true;
     recordStatus.textContent = 'Waiting for microphone access…';
@@ -418,7 +420,7 @@ const talkBackSwitch = $('[data-talk-back-switch]');
           if (!transcript) throw new Error('I couldn’t hear any words. Try recording again.');
           const description = [textField.value.trim(), transcript].filter(Boolean).join(' ');
           if (description.length > textField.maxLength) {
-            throw new Error('Shorten your meal description before adding another recording.');
+            throw new Error('Shorten your description before adding another recording.');
           }
           textField.value = description;
           textField.dispatchEvent(new Event('input', { bubbles: true }));
@@ -430,7 +432,8 @@ const talkBackSwitch = $('[data-talk-back-switch]');
         } finally {
           finishVoiceInput();
         }
-        textField.form.requestSubmit(macroButton);
+        if (!workoutMic) textField.form.requestSubmit(macroButton);
+        else textField.focus();
       }, { once: true });
       recorder.start();
       recordButton.disabled = false;

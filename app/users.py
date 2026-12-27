@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import LEGACY_OWNER, Settings, normalize_email
 from app.google_auth import GoogleProfile
-from app.models import GUEST_PREFIX, Activity, Goal, Meal, Preference, SavedFood, User, WeightEntry
+from app.models import GUEST_PREFIX, Activity, Goal, Meal, Preference, SavedFood, User, WeightEntry, WorkoutRoutine
 from app.timeutil import as_utc
 
 # Guests need a unique email. The .invalid domain is reserved, so it can never belong to a real Google account.
@@ -143,6 +143,8 @@ def delete_account(session: Session, user: User) -> None:
         session.delete(entry)
     for activity in session.scalars(select(Activity).where(Activity.owner == user.owner)):
         session.delete(activity)
+    for routine in session.scalars(select(WorkoutRoutine).where(WorkoutRoutine.owner == user.owner)):
+        session.delete(routine)
     preference = session.get(Preference, user.owner)
     if preference is not None:
         session.delete(preference)

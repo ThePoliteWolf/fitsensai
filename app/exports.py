@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.activities import ACTIVITY_TYPES
+from app.exercises import EXERCISES
 from app.meal_slots import SLOTS
 from app.models import Activity, Meal, WeightEntry
 from app.timeutil import to_local
@@ -66,9 +67,19 @@ def activity_csv(session: Session, owner: str, timezone: str) -> str:
         ["Date", "Activity", "Minutes", "Calories burned"],
         (
             [a.day.isoformat(), ACTIVITY_TYPES[a.kind].label if a.kind in ACTIVITY_TYPES else a.kind,
-             a.minutes, round(a.calories)]
+             a.minutes, round(a.calories) if a.calories else ""]
             for a in session.scalars(stmt)
         ),
+    )
+
+
+def workout_csv(session: Session, owner: str, timezone: str) -> str:
+    stmt = (select(Activity).where(Activity.owner == owner, Activity.workout.has())
+            .options(selectinload(Activity.workout)).order_by(Activity.day, Activity.id))
+    return _csv(
+        ["Date", "Workout", "Exercise", "Sets", "Reps per set"],
+        ([a.day.isoformat(), a.workout.name, EXERCISES[m["id"]].name, m["sets"], m["reps"]]
+         for a in session.scalars(stmt) for m in a.workout.moves),
     )
 
 
@@ -80,6 +91,7 @@ class Export:
 
 
 EXPORTS = {
+    "workouts": Export("Workouts", "Completed exercises with sets and repetitions", workout_csv),
     "food": Export("Food log", "Everything you ate, one row per food, with its macros", food_log_csv),
     "weight": Export("Weigh-ins", "Your weight on each day you logged it", weight_csv),
     "activity": Export("Exercise", "Your activity sessions and the calories burned", activity_csv),

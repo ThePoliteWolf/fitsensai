@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, theme_toggle %}
+{% block title %}Workout planner · FitSensAI{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ asset('workouts.css') }}">
+<script src="{{ asset('workout-viewer.js') }}" data-player="{{ asset('exercises-3d/player.js') }}" defer></script>
+<script src="{{ asset('workouts.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<div id="workouts" data-initial="{{ data | tojson | forceescape }}">
+  <header class="w-row">
+    <a class="btn-icon" id="w-back" href="/" aria-label="Back">{{ icon("back") }}</a>
+    <strong id="w-title">AI workout planner</strong>
+    {{ theme_toggle() }}
+  </header>
+  <div id="w-error" role="alert" hidden></div>
+  <div id="w-status" role="status" hidden></div>
+  <div id="w-content"></div>
+  <form id="request-workout" class="w-voice" hidden>
+    <label for="workout-text" id="voice-label">Describe your workout</label>
+    <textarea class="field" rows="2" id="workout-text" maxlength="500" placeholder="Aaj chest aur triceps, full gym, 30 minutes" required></textarea>
+    <div class="w-row">
+      <button type="button" data-workout-mic disabled>
+        <span id="record-mic">{{ icon("mic") }}</span><span id="record-stop" hidden>■</span>
+        <span id="record-label">Record request</span>
+      </button>
+      <span id="record-timer" hidden></span>
+      <button type="submit" data-send>Apply {{ icon("sparkle") }}</button>
+    </div>
+    <p id="record-status" role="status"></p>
+  </form>
+  <section id="w-planner" class="w-stack">
+    <div class="w-row"><h1>What’s the plan?</h1><button class="w-link" data-do="library">Exercises</button></div>
+    <div id="w-plan-voice"></div>
+    <fieldset><legend>Muscle groups · choose up to two</legend>
+      <div class="w-options" id="groups">{% for group in groups %}
+        <label><input type="checkbox" value="{{ group }}" {% if group == 'Chest' %}checked{% endif %}><span>{{ group }}</span></label>
+      {% endfor %}</div>
+    </fieldset>
+    <fieldset><legend>How much time?</legend>
+      <div class="w-options">{% for minutes in durations %}
+        <label><input type="radio" name="duration" value="{{ minutes }}" {% if minutes == 30 %}checked{% endif %}><span>{{ minutes }} min</span></label>
+      {% endfor %}</div>
+    </fieldset>
+    <fieldset><legend>Experience</legend>
+      <div class="w-options">{% for level in levels %}
+        <label><input type="radio" name="level" value="{{ level }}" {% if loop.first %}checked{% endif %}><span>{{ level }}</span></label>
+      {% endfor %}</div>
+    </fieldset>
+    <label>Equipment<select id="equipment" class="field">{% for name in data.equipment %}<option>{{ name }}</option>{% endfor %}</select></label>
+    <button data-do="avoid" id="exclude" class="w-link">＋ Exclude exercises</button>
+    <p class="w-muted">Only choose movements you can do comfortably. For pain or injury, seek qualified guidance before training.</p>
+    <div class="w-actions">
+      <button class="btn-primary" data-do="generate">{{ icon("sparkle") }} Create my workout</button>
+      <button class="w-link" data-do="quick">Already trained? Quick log</button>
+    </div>
+  </section>
+  <dialog id="w-dialog"><div class="w-row"><h2 id="w-dialog-title"></h2>
+    <button class="btn-icon" data-do="close" aria-label="Close">{{ icon("x") }}</button></div>
+    <div id="w-panel" class="w-stack"></div>
+  </dialog>
+  <template id="motion-controls">
+    <div class="motion-stage">
+      <div class="motion-surface"></div>
+      <p class="motion-caption">Drag to rotate · Pinch to zoom</p>
+    </div>
+    <div class="motion-controls">
+      <button type="button" class="motion-play">Pause</button>
+      <select aria-label="Animation speed" class="motion-speed">
+        <option value="0.25">¼× speed</option><option value="0.5">½× speed</option>
+        <option value="1" selected>1× speed</option>
+      </select>
+      <select aria-label="Body model" class="motion-model">
+        <option value="male">Male</option><option value="female">Female</option>
+      </select>
+    </div>
+    <div class="motion-controls">
+      <label>Highlight muscle<select class="motion-muscle"><option value="0">All muscles</option></select></label>
+      <label>Compare form<select class="motion-form"><option value="">Correct form</option></select></label>
+    </div>
+    <div class="motion-warning" role="status" hidden>
+      <strong></strong>
+      <button type="button" class="motion-compare"></button>
+    </div>
+    <small class="w-muted">Muscle highlights are illustrative. <a href="/static/exercises-3d/LICENSES.txt" target="_blank" rel="noopener">3D credits</a></small>
+  </template>
+  <template id="w-language">
+    <div class="w-row">
+      <select class="field" id="cue-lang" aria-label="Instruction language">{% for lang in languages %}
+        <option value="{{ lang.sarvam }}">{{ lang.native }}</option>{% endfor %}</select>
+      <button class="btn-secondary" data-do="speak">{{ icon("speaker") }} Listen</button>
+    </div>
+    <p class="w-muted" role="status" id="cue-status"></p>
+  </template>
+  <noscript>Enable JavaScript to use the workout planner.</noscript>
+</div>
+{% include "_workout_nav.html" %}
+{% endblock %}

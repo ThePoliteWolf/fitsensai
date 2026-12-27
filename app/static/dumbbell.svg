@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 160">
+  <defs>
+    <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#625c99"/><stop offset=".24" stop-color="#fff"/><stop offset=".38" stop-color="#d6d2f5"/><stop offset=".72" stop-color="#8880c3"/><stop offset="1" stop-color="#392569"/></linearGradient>
+    <linearGradient id="plate" x2=".6" y2="1"><stop stop-color="#dfd8ff"/><stop offset=".3" stop-color="#9675ee"/><stop offset="1" stop-color="#402284"/></linearGradient>
+    <g id="weight">
+      <path d="M0 -42H17 A18 42 0 0 1 17 42H0A18 42 0 0 1 0 -42Z" fill="url(#metal)"/>
+      <ellipse cx="17" rx="18" ry="42" fill="url(#plate)" stroke="#efedff" stroke-opacity=".65"/>
+      <ellipse cx="17" rx="13" ry="33" fill="none" stroke="#46377f" stroke-width="2"/>
+      <ellipse cx="17" rx="10" ry="28" fill="none" stroke="#beaff9"/>
+    </g>
+  </defs>
+  <g transform="rotate(-30 90 80)">
+    <rect x="10" y="71" width="160" height="18" rx="5" fill="url(#metal)"/>
+    <use href="#weight" transform="translate(15 80) scale(1 .84)"/>
+    <use href="#weight" transform="translate(35 80)"/>
+    <use href="#weight" transform="translate(114 80)"/>
+    <use href="#weight" transform="translate(134 80) scale(1 .84)"/>
+    <rect x="52" y="71" width="43" height="18" rx="5" fill="url(#metal)"/>
+    <rect x="151" y="71" width="17" height="18" rx="4" fill="url(#metal)"/>
+    <ellipse cx="168" cy="80" rx="5" ry="9" fill="#dedaff"/>
+  </g>
+</svg>

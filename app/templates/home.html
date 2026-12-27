@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_ui.html" import icon, language_names, theme_toggle %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset('workouts.css') }}">{% endblock %}
 {% block content %}
 <header class="flex items-center justify-between">
   <div>
@@ -45,6 +46,15 @@
 {% include "_reaction.html" %}
 
 {% include "_hero.html" %}
+
+{% if day == today %}
+<section class="workout-banner" aria-labelledby="workout-title">
+  <span>Today’s workout</span>
+  <h2 id="workout-title">What are we training?</h2>
+  <div><a href="/workouts">Plan workout {{ icon("sparkle") }}</a>
+    <a href="/workouts?quick">Quick log</a></div>
+</section>
+{% endif %}
 
 <section class="card" aria-label="Log food">
   <form id="composer" hx-post="/parse" hx-target="#review-body" hx-swap="innerHTML" hx-disabled-elt="find [data-send], find #record-meal" hx-sync="this:drop" class="group space-y-3">
@@ -133,6 +143,7 @@
 </section>
 
 {% include "_activity.html" %}
+{% include "_workout_nav.html" %}
 
 {# The review sheet: opened by app.js when /parse returns results. #}
 <dialog id="review" aria-labelledby="review-title"
