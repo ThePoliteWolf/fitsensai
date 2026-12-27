@@ -1,10 +1,10 @@
-// One shared review for a finished guided workout, a plan logged later or a quick log.
+// Plan from a description or muscle group, explore form and log completed exercises.
 (() => {
   'use strict';
   const root = document.querySelector('#workouts');
   const $ = selector => root.querySelector(selector);
   const all = selector => [...root.querySelectorAll(selector)];
-  const {catalog, saved, log, weight, equipment} = JSON.parse(root.dataset.initial);
+  const {catalog, saved, log, weight, equipment, trainingMET, defaultTraining, warmups, cardioMET} = JSON.parse(root.dataset.initial);
   root.removeAttribute('data-initial');
   const exercises = new Map(catalog.map(ex => [ex.id, ex]));
   const voice = $('#request-workout');
@@ -13,10 +13,11 @@
   const panel = $('#w-panel');
   const audio = new Audio();
   const params = new URLSearchParams(location.search);
-  const selected = new Set();
-  let screen, plan, savedId, draft, entry = log, session, resting, timer, speakingId, busy = false, recording = false;
+  const exclusions = new Set();
+  let muscle;
+  let screen, plan, savedId, draft, entry = log, speakingId, busy = false, recording = false;
   let language = 'en-IN';
-  let appliedText = '';
+  let planDescription = '';
   const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
   const button = (action, label, cls = 'w-link') =>
@@ -25,7 +26,6 @@
   const muted = text => `<p class="w-muted">${text}</p>`;
   const stats = rows => '<div class="w-stats card">' + rows.map(([key, value]) =>
     `<div><b>${value}</b>${key}</div>`).join('') + '</div>';
-  const time = seconds => [Math.floor(seconds / 60), seconds % 60].map(x => String(x).padStart(2, '0')).join(':');
   const totalSets = moves => moves.reduce((n, m) => n + m.sets, 0);
   const copy = obj => JSON.parse(JSON.stringify(obj));
 
@@ -41,6 +41,9 @@
     root.setAttribute('aria-busy','true');
     notice('', true);
     notice(status);
+    voice.inert = true;
+    const feedback = $('#settings-feedback');
+    if (feedback) feedback.textContent = status;
     try {
       const response = await fetch('/workouts/' + path, {
         method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
@@ -55,6 +58,8 @@
       return result;
     } finally {
       busy = false;
+      voice.inert = false;
+      if (feedback) feedback.textContent = '';
       root.removeAttribute('aria-busy');
       notice();
     }
@@ -69,7 +74,6 @@
     voice.hidden = true;
     root.append(voice);
     dialog.close();
-    clearInterval(timer);
     stopAudio();
     screen = key;
     notice('', true);
@@ -77,7 +81,7 @@
     $('#w-title').textContent = title;
     $('#w-back').href = back;
     $('#w-planner').hidden = key !== 'planner';
-    document.body.classList.toggle('w-focused', ['review','guide','rest','log'].includes(key));
+    document.body.classList.toggle('w-focused', ['review','log'].includes(key));
     content.innerHTML = html;
     window.scrollTo(0,0);
   }
@@ -88,48 +92,76 @@
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
   }
+  dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
   dialog.addEventListener('close', () => {
+    if (dialog.open) return;
     stopAudio();
     panel.replaceChildren();
   });
 
-  function mountVoice(parent, text) {
-    parent.append(voice);
-    voice.hidden = false;
-    $('#workout-text').value = '';
-    appliedText = '';
-    $('#workout-text').placeholder = text;
-    if (!$('[data-workout-mic]').disabled) $('#record-status').textContent = '';
+  function showText(focus = false) {
+    $('#w-type').hidden = false;
+    $('[data-do=type]').hidden = true;
+    $('[data-do=type]').setAttribute('aria-expanded', 'true');
+    if (focus) $('#workout-text').focus();
   }
 
-  function planner() {
+  function mountVoice(parent, placeholder) {
+    const planning = screen === 'planner';
+    parent.append(voice);
+    voice.hidden = false;
+    voice.dataset.mode = planning ? 'plan' : 'log';
+    $('#voice-label').textContent = planning ? 'Plan by voice' : 'Describe your session';
+    $('[data-send]').textContent = planning ? 'Show exercises' : 'Apply to log';
+    $('#workout-text').value = '';
+    $('#workout-text').placeholder = placeholder;
+    $('#w-type').hidden = true;
+    $('[data-do=type]').hidden = false;
+    $('[data-do=type]').setAttribute('aria-expanded', 'false');
+    if (!$('[data-workout-mic]').disabled) $('#record-status').textContent = '';
+    if (!planning || $('[data-workout-mic]').disabled) showText();
+  }
+
+  function planner(description = '') {
     page('planner', 'AI workout planner', '');
     mountVoice($('#w-plan-voice'), 'Aaj chest aur triceps, full gym, 30 minutes');
+    if (description) {
+      $('#workout-text').value = description;
+      showText(true);
+    }
   }
   document.addEventListener('workoutVoice', event => { recording = event.detail; });
 
-  function preferences() {
-    return {
-      groups: all('#groups input:checked').map(el => el.value),
-      minutes: Number($('[name=duration]:checked').value),
-      level: $('[name=level]:checked').value,
-      equipment: $('#equipment').value, exclude: [...selected]
-    };
+  // Remember the manual controls for this browser tab. Keep transcripts out of storage.
+  const settingsKey = 'fitsensai.workout.settings';
+  let settings = {};
+  try { settings = JSON.parse(sessionStorage.getItem(settingsKey)) || {}; } catch {}
+
+  function muscleSettings(group) {
+    muscle = group;
+    modal(group + ' workout', $('#muscle-settings').innerHTML);
+    for (const input of all('#w-panel input[type=radio]')) {
+      if (input.value === String(settings[input.name])) input.checked = true;
+    }
+    if (Object.hasOwn(equipment, settings.equipment)) $('#equipment').value = settings.equipment;
+    $('#gear-summary').textContent = $('#equipment').value;
+    $('#equipment').onchange = () => { $('#gear-summary').textContent = $('#equipment').value; };
+    $('#w-exclusions').innerHTML = catalog.filter(ex => ex.group === group && ex.motion).map(ex =>
+      '<label><input type="checkbox" value="' + ex.id + '"' + (exclusions.has(ex.id) ? ' checked' : '') +
+      '> ' + esc(ex.name) + '</label>').join('');
   }
 
-  function showPreferences(p) {
-    all('#groups input').forEach(el => { el.checked = p.groups.includes(el.value); });
-    all('[name=duration]').forEach(el => { el.checked = +el.value === p.minutes; });
-    all('[name=level]').forEach(el => { el.checked = el.value === p.level; });
-    $('#equipment').value = p.equipment;
-    selected.clear();
-    p.exclude.forEach(id => selected.add(id));
-    displayExclusions();
-  }
-  function displayExclusions() {
-    $('#exclude').textContent = selected.size
-      ? 'Excluded · ' + [...selected].map(id => exercises.get(id).name).join(', ')
-      : '＋ Exclude exercises';
+  function manualPreferences() {
+    const minutes = Number($('[name=duration]:checked').value);
+    const level = $('[name=level]:checked').value;
+    const gear = $('#equipment').value;
+    for (const input of all('#w-exclusions input')) {
+      if (input.checked) exclusions.add(Number(input.value));
+      else exclusions.delete(Number(input.value));
+    }
+    settings = {duration:minutes, level, equipment:gear};
+    try { sessionStorage.setItem(settingsKey, JSON.stringify(settings)); } catch {}
+    return {groups:[muscle], minutes, level, equipment:gear, exclude:[...exclusions]};
   }
 
   voice.addEventListener('submit', async event => {
@@ -141,9 +173,7 @@
       if (!text) throw new Error('Enter a workout description first.');
       const result = await request('interpret', {mode, text}, 'Reading your request…');
       if (mode === 'plan') {
-        appliedText = text;
-        showPreferences(result);
-        notice('Check the settings and exclusions before creating your plan.');
+        await generate(result, [], text);
       } else {
         for (const move of result.moves) {
           const row = draft.moves.find(m => m.id === move.id);
@@ -151,10 +181,22 @@
           else if (draft.moves.length < 30) draft.moves.push({...move, on:true});
         }
         if (result.minutes) draft.minutes = result.minutes;
+        if (result.cardio) {
+          draft.cardio = result.cardio;
+          if (!draft.moves.length && draft.name === 'Strength workout') draft.name = exercises.get(result.cardio.id).name;
+        }
+        if (result.training) {
+          draft.training = result.training;
+          if (draft.name === 'Strength workout') draft.name = result.training;
+        }
+        draft.sessionOnly = !draft.moves.length && !!(result.training || result.cardio) && !!result.minutes;
         showLog();
         notice('Check the counts and duration. Fill in any missing details.');
       }
-    } catch (e) { notice(e.message, true); }
+    } catch (e) {
+      showText();
+      notice(e.message, true);
+    }
   });
 
   function setInfo({sets, reps}) {
@@ -166,10 +208,18 @@
       esc(info || ex.group + ' · ' + ex.equipment) + '</small></span><b>›</b>', 'w-lift card');
   }
 
+  function matchingExercises(list, query) {
+    const terms = query.trim().toLowerCase().split(/\s+/).map(term => term.replaceAll('-', ''));
+    return list.filter(ex => {
+      const text = [ex.name, ex.group, ex.equipment].join(' ').toLowerCase().replaceAll('-', '');
+      return terms.every(term => text.includes(term));
+    });
+  }
+
   function library(mode, index, query = '') {
     const pref = plan?.preferences;
     const valid = catalog.filter(ex => {
-      if (mode === 'include') return !draft.moves.some(m => m.id === ex.id);
+      if (mode === 'include') return !['Warm-up','Cardio'].includes(ex.group) && !draft.moves.some(m => m.id === ex.id);
       if (!ex.motion) return false;
       if (mode !== 'replace') return true;
       const allowed = equipment[pref.equipment];
@@ -177,56 +227,64 @@
         !(ex.advanced && pref.level === 'Beginner') && (!allowed || allowed.includes(ex.equipment)) &&
         !pref.exclude.includes(ex.id) && !plan.moves.some(m => m.id === ex.id);
     });
-    const title = {browse:'3D exercise library', omit:'Exclude exercises', include:'Add exercise', replace:'Swap exercise'}[mode];
+    const title = {browse:'3D exercise library', include:'Add exercise', replace:'Swap exercise'}[mode];
     modal(title, '<input class="field" id="search-lift" placeholder="Search by exercise, muscle or equipment" aria-label="Find exercise">' +
       '<div id="w-list" class="w-stack"></div>' + button('close', 'Done', 'btn-secondary'));
     function filter() {
-      const query = $('#search-lift').value.trim().toLowerCase();
-      $('#w-list').innerHTML = valid.filter(ex =>
-        [ex.name, ex.group, ex.equipment].join(' ').toLowerCase().includes(query)
-      ).map(ex => row(ex.id, [mode,ex.id,index].join(':'), mode === 'omit' && selected.has(ex.id)
-        ? '✓ Excluded' : '')).join('') || muted('No matching exercises. Try other settings.');
+      $('#w-list').innerHTML = matchingExercises(valid, $('#search-lift').value)
+        .map(ex => row(ex.id, [mode,ex.id,index].join(':'))).join('') || muted('No matching exercises. Try other settings.');
     }
     $('#search-lift').value = query;
     $('#search-lift').oninput = filter;
     filter();
   }
 
-  async function generate(variation) {
-    const text = $('#workout-text').value.trim();
-    if (!variation && text && text !== appliedText) {
-      $('#workout-text').focus();
-      throw new Error('Tap Apply to review your description, or clear it to use the selected settings.');
-    }
-    const p = variation ? plan.preferences : preferences();
-    if (!p.groups.length || p.groups.length > 2) throw new Error('Choose one or two muscle groups.');
-    const result = await request('plan', {preferences:p, previous:variation ? plan.moves.map(m=>m.id) : []},
-      'Finding your workout…');
+  async function generate(preferences, previous = [], description = '') {
+    const result = await request('plan', {preferences, previous}, 'Finding your workout…');
+    planDescription = description;
     plan = result.plan;
     savedId = result.id;
     review();
     if (savedId) notice('Reusing your saved routine. Choose New variation for a fresh plan.');
   }
 
+  function cardioInfo(block) {
+    return block.minutes+' min · '+block.effort+' effort';
+  }
+
+  function warmupSection(groups) {
+    const ids = [...new Set(groups.map(group => warmups[group]).filter(Boolean))].slice(0, 2);
+    return '<details class="w-gear card"><summary>Stretch before this workout</summary><div class="w-stack">'+
+      ids.map(id => row(id, 'browse:'+id, 'Move slowly · 20 seconds'+([11002,11003].includes(id) ? ' per side' : ''))).join('')+
+      '</div></details>';
+  }
+
   function review() {
     const p = plan.preferences;
+    const cardio = p.cardio;
+    const hasStrength = plan.moves.length > 0;
+    const kind = hasStrength ? (cardio ? 'Strength + cardio' : 'Strength') : 'Cardio';
     page('review', 'Your workout', `
-      <section class="workout-banner"><span>Strength · ${esc(p.level)}</span>
+      <section class="workout-banner"><span>${kind} · ${esc(hasStrength ? p.level : cardio.effort)}</span>
         <h1>${esc(plan.name)}</h1>
-        <p>${p.minutes} min target &nbsp; · &nbsp; ${plan.moves.length} exercises &nbsp; · &nbsp; ${totalSets(plan.moves)} sets</p>
+        <p>${p.minutes} min target &nbsp; · &nbsp; ${hasStrength ? totalSets(plan.moves)+' sets' : esc(exercises.get(cardio.id).equipment)}</p>
       </section>
-      <div class="w-row"><h2>Exercises</h2>${button('vary','↻ New variation')}</div>
+      ${planDescription ? '<div class="w-row w-request-summary"><p><strong>Your request</strong><br>'+esc(planDescription)+'</p>'+
+        button('edit-request','Edit request')+'</div>' : ''}
+      ${warmupSection([...plan.moves.map(m => exercises.get(m.id).group), ...(cardio ? ['Cardio'] : [])])}
+      ${hasStrength ? '<div class="w-row"><h2>Exercises</h2>'+button('vary','↻ New variation')+'</div>' : ''}
       ${plan.moves.map((m,i)=> row(m.id, 'detail:'+i, setInfo(m)+' · '+m.rest+'s rest')).join('')}
-      ${muted(esc(p.equipment)+' · Tap an exercise for the form guide or to swap it.')}
-      ${actions('<div class="w-row">'+button(savedId?'saved':'save',savedId?'Saved':'Save','btn-secondary')+
-        button('start','Start workout','btn-primary')+'</div>'+button('post','Log completed workout','w-secondary'))}
+      ${hasStrength ? muted(esc(p.equipment)+' · Tap an exercise for the form guide or to swap it.') : ''}
+      ${cardio ? '<h2>'+ (hasStrength ? 'Cardio finisher' : 'Cardio')+'</h2>'+row(cardio.id,'browse:'+cardio.id,cardioInfo(cardio)) : ''}
+      ${button('post','Log this workout','btn-primary')}
+      ${button(savedId?'saved':'save',savedId?'View saved routines':'Save routine','w-link')}
     `, '#planner');
   }
 
   function savedPage() {
     page('saved','Saved routines', '<h1>Your routines</h1>' + (saved.length ? saved.map(({plan:p,id})=>
       '<div class="w-row">'+button('open:'+id, '<span>'+esc(p.name)+
-        '<small>'+p.preferences.minutes+' min · '+p.moves.length+' exercises</small></span>', 'w-lift card')+
+        '<small>'+p.preferences.minutes+' min · '+(p.preferences.cardio ? cardioInfo(p.preferences.cardio)+' cardio' : p.moves.length+' exercises')+'</small></span>', 'w-lift card')+
         button('remove:'+id,'Remove','w-link')+'</div>').join('') : muted('Save a workout to repeat it here.')) +
       button('planner','Plan a workout','btn-primary'));
   }
@@ -252,68 +310,38 @@
       button('close','Done','btn-primary'));
     if (search != null) panel.dataset.search = search;
     $('#cue-lang').value = language;
+    $('#cue-lang').onchange = event => {
+      language = event.target.value;
+      stopAudio();
+      $('#cue-label').textContent = 'Hear form';
+      $('#cue-status').textContent = '';
+    };
   }
   function speak() {
     const status = $('#cue-status');
+    const label = $('#cue-label');
     language = $('#cue-lang').value;
-    if (!audio.paused) { stopAudio(); status.textContent = ''; return; }
-    status.textContent = 'Loading audio…';
-    audio.src = '/workouts/cue/'+speakingId+'/'+language;
-    audio.onended = () => { status.textContent = ''; };
-    audio.play().then(()=>{status.textContent='Playing · tap Listen to stop';})
-      .catch(()=>{status.textContent='Couldn’t play this cue. Try again later.';});
-  }
-
-  function start() {
-    session = {index:0, start:Date.now(), counts:plan.moves.map(()=>0)};
-    showSet();
-  }
-  function showSet() {
-    const i = session.index;
-    const m = plan.moves[i];
-    const n = session.counts[i] + 1;
-    page('guide','In session',
-      '<div class="w-row"><strong>Exercise '+(i+1)+' of '+plan.moves.length+'</strong>'+button('end','End session')+'</div>'+
-      '<progress value="'+(i+1)+'" max="'+plan.moves.length+'"></progress>'+
-      '<h1>'+esc(exercises.get(m.id).name)+'</h1>'+
-      stats([['Set',n+' / '+m.sets],['Reps',m.reps],['Rest',m.rest+'s']])+guide(m.id)+
-      actions(button('done','Complete set '+n,'btn-primary')+button('skip','Skip remaining sets')), '#end');
-    $('#cue-lang').value = language;
-  }
-
-  function next(skip) {
-    const i = session.index;
-    const move = plan.moves[i];
-    if (!skip) session.counts[i]++;
-    if (skip || session.counts[i] === move.sets) session.index++;
-    if (session.index === plan.moves.length) return end();
-    if (skip) return showSet();
-    resting = {until:Date.now()+move.rest*1000, left:move.rest, paused:false};
-    const following = plan.moves[session.index];
-    page('rest','Rest timer',
-      '<div class="w-rest"><p>'+session.counts.reduce((a,b)=>a+b,0)+' of '+totalSets(plan.moves)+
-      ' sets complete</p><h1>Take a breather</h1><div id="countdown" role="timer"></div>'+
-      '<div class="w-row">'+button('less','−15s','btn-secondary')+button('pause','Pause','btn-secondary')+
-      button('more','+15s','btn-secondary')+'</div></div><h2>Up next</h2>'+
-      row(following.id,'browse:'+following.id,'Set '+(session.counts[session.index]+1)+' · '+following.reps+' reps')+
-      actions(button('continue','Skip rest','btn-primary')+button('end','End session')), '#continue');
-    function tick() {
-      if (!resting.paused) resting.left = Math.max(0, Math.ceil((resting.until-Date.now())/1000));
-      if (resting.left === 0) {showSet();return;}
-      $('#countdown').textContent = time(resting.left);
-      $('#countdown').style.setProperty('--remaining',Math.min(1,resting.left/move.rest)*360+'deg');
+    if (audio.hasAttribute('src')) {
+      stopAudio();
+      label.textContent = 'Hear form';
+      status.textContent = '';
+      return;
     }
-    timer = setInterval(tick,250);
-    tick();
+    status.textContent = 'Loading audio…';
+    label.textContent = 'Stop audio';
+    audio.src = '/workouts/cue/'+speakingId+'/'+language;
+    const finish = message => {
+      stopAudio();
+      label.textContent = 'Hear form';
+      status.textContent = message;
+    };
+    audio.onended = () => finish('');
+    audio.play().then(() => { status.textContent = 'Playing form cues'; })
+      .catch(error => { if (error.name !== 'AbortError') finish('Couldn’t play this cue. Try again.'); });
   }
 
-  function end() {
-    const completed = plan.moves.flatMap((m,i)=>session.counts[i]?[{...m, sets:session.counts[i]}]:[]);
-    if (!completed.length) { review(); return; }
-    makeDraft(completed, Math.min(600,Math.max(1,Math.round((Date.now()-session.start)/60000))), plan.name);
-  }
-  function makeDraft(moves = [], minutes = 30, name = 'Strength workout') {
-    draft = {name, minutes, calories:null, token:crypto.randomUUID(), moves:moves.map(m=>({...m,on:true})),quick:!moves.length};
+  function makeDraft(moves = [], minutes = 30, name = 'Strength workout', cardio = null) {
+    draft = {name, minutes, cardio:cardio && {...cardio}, sessionOnly:!!cardio && !moves.length, training:defaultTraining, calories:null, token:crypto.randomUUID(), moves:moves.map(m=>({...m,on:true})),quick:!moves.length && !cardio};
     showLog();
   }
   function logRow(m,i) {
@@ -324,25 +352,75 @@
         <label>Reps<input type="number" value="${m.reps??''}" data-index="${i}" data-key="reps" min="1" max="999" inputmode="numeric" required></label>
       </div></div>`;
   }
+  function cardioFields() {
+    if (!draft.cardio) return '';
+    return '<div class="card w-stack"><h2>'+esc(exercises.get(draft.cardio.id).name)+'</h2>'+
+      (draft.cardioOnly ? '' : '<label>Cardio minutes (included in total)<input class="field" type="number" id="cardio-minutes" min="0" max="600" value="'+draft.cardio.minutes+'"></label>')+
+      '<label>Effort<select class="field" id="log-effort">'+Object.keys(cardioMET[draft.cardio.id]).map(e =>
+        '<option'+(e===draft.cardio.effort ? ' selected' : '')+'>'+e+'</option>').join('')+'</select></label></div>';
+  }
+
   function showLog() {
+    draft.cardioOnly = !!draft.cardio && !draft.moves.length && draft.cardio.minutes === draft.minutes;
     page('log','Log workout', `
       <h1>${draft.id?'Edit workout':draft.quick?'Quick log':'What did you do?'}</h1>
       <div id="log-voice"></div>
       <label>Session name<input class="field" id="session-name" maxlength="48" value="${esc(draft.name)}"></label>
-      <div class="w-row">
-        <label>Minutes<input class="field" id="minutes" type="number" min="1" max="600" inputmode="numeric" value="${draft.minutes}"></label>
-        <label>Burned (kcal)<input class="field" id="burn" type="number" min="1" max="5000" inputmode="numeric" placeholder="${weight?'Auto':'Optional'}" value="${draft.calories??''}"></label>
-      </div>
-      ${muted(weight?'Leave calories blank for an estimate based on your weight.':'No weight on file. Leave calories blank to skip the estimate.')}
+      <label>Minutes trained<input class="field" id="minutes" type="number" min="1" max="600" inputmode="numeric" value="${draft.minutes}"></label>
+      ${cardioFields()}
+      <section class="card w-energy" aria-label="Workout calories">
+        <p id="burn-estimate" role="status"></p>
+        <details class="w-gear" ${draft.calories != null ? 'open' : ''}>
+          <summary>Adjust estimate or enter watch calories</summary>
+          <label ${draft.cardioOnly ? 'hidden' : ''}>Strength training type<select class="field" id="training">
+            ${Object.keys(trainingMET).map(type => '<option'+(type === draft.training ? ' selected' : '')+'>'+esc(type)+'</option>').join('')}
+          </select></label>
+          <label>Watch calories (kcal)<input class="field" id="burn" type="number" min="1" max="5000" inputmode="numeric" placeholder="Optional" value="${draft.calories??''}"></label>
+        </details>
+      </section>
+      <div class="w-stack" ${draft.cardioOnly ? 'hidden' : ''}>
       <div class="w-row"><h2>Exercises</h2><span id="selected-count"></span></div>
       <div id="entries" class="w-stack"></div>
       ${button('add','＋ Add exercise','w-secondary')}
-      ${muted('Only checked exercises will be logged. Your routine stays the same.')}
+      ${muted(draft.sessionOnly && !draft.moves.length ? 'Your session can be logged without individual exercises.' : 'Only checked exercises will be logged.')}
+      </div>
       ${actions(button('submitLog',draft.id?'Update activity':'Save workout','btn-primary'))}
     `, draft.id?'#summary':draft.quick?'/':'#review');
     if (draft.quick) mountVoice($('#log-voice'), '3 sets of 10 bench presses, 2 sets of 12 curls, 25 minutes');
     displayRows();
+    updateBurn();
   }
+
+  function updateBurn() {
+    const output = $('#burn-estimate');
+    const kg = draft.weight_kg ?? weight;
+    if (draft.calories != null) {
+      output.textContent = $('#burn').validity.valid ? draft.calories+' kcal · Watch reading' : 'Enter 1 to 5000 watch calories.';
+    } else if (!Number.isInteger(draft.minutes) || draft.minutes < 1 || draft.minutes > 600) {
+      output.textContent = 'Enter your minutes trained for an estimate.';
+    } else if (draft.id && !entry.training && !draft.cardio && !entry.calories && entry.burned > 0 &&
+               entry.minutes === draft.minutes && draft.training === defaultTraining) {
+      output.textContent = 'About '+entry.burned+' kcal · Previously estimated';
+    } else if (draft.cardio && !validCardioTime()) {
+      output.textContent = 'Check the cardio minutes within your total session time.';
+    } else if (kg) {
+      const block = draft.cardio;
+      const cardioMinutes = block?.minutes ?? 0;
+      const weightedMinutes = trainingMET[draft.training] * (draft.minutes - cardioMinutes) +
+        (block ? cardioMET[block.id][block.effort] * cardioMinutes : 0);
+      const kcal = Math.round(weightedMinutes * kg / 60);
+      output.textContent = 'About '+kcal+' kcal total · '+draft.minutes+' min · '+(draft.cardioOnly ? draft.cardio.effort+' cardio' : cardioMinutes ? 'Strength + cardio' : draft.training);
+    } else {
+      output.textContent = 'Add a weight in Progress for an estimate, or save without calories.';
+    }
+  }
+
+  function validCardioTime() {
+    const minutes = draft.cardio.minutes;
+    return Number.isInteger(minutes) && minutes >= 0 && minutes <= draft.minutes &&
+      (!draft.moves.some(m => m.on) || minutes < draft.minutes);
+  }
+
   function displayRows() {
     $('#entries').innerHTML = draft.moves.map(logRow).join('');
     updateCount();
@@ -356,19 +434,22 @@
     page('summary', 'Activity',
       '<div class="w-success">✓</div><h1 class="w-center">Workout logged</h1>'+
       '<p class="w-center">'+esc(entry.name)+' · '+esc(entry.day)+'</p>'+
-      stats([['Minutes',entry.minutes],['Exercises',entry.moves.length],['Sets',totalSets(entry.moves)]])+
+      stats(entry.cardio && !entry.moves.length ? [['Minutes',entry.minutes],['Effort',entry.cardio.effort]] : [['Minutes',entry.minutes],['Exercises',entry.moves.length],['Sets',totalSets(entry.moves)]])+
       muted(entry.burned ? Math.round(entry.burned)+' kcal burned · '+(entry.calories?'Entered':'Estimated') : 'Calories not estimated')+
       entry.moves.map(m=>row(m.id,'browse:'+m.id,setInfo(m))).join('')+
+      (entry.cardio ? row(entry.cardio.id,'browse:'+entry.cardio.id,cardioInfo(entry.cardio)) : '')+
       button('edit','Edit activity','btn-secondary')+'<a class="btn-primary" href="/?day='+entry.day+'#activity">View activity</a>');
   }
   async function saveLog() {
     const moves = draft.moves.filter(m=>m.on).map(({id,sets,reps})=>({id,sets,reps}));
-    if (!moves.length) throw new Error('Select at least one exercise.');
+    if (draft.quick && $('#workout-text').value.trim()) throw new Error('Apply your description before saving.');
+    if (draft.cardio && !validCardioTime()) throw new Error('Check the cardio minutes within your total session time.');
+    if (!moves.length && !draft.cardio?.minutes && (!draft.sessionOnly || draft.moves.length)) throw new Error('Select at least one exercise.');
     if (!draft.name.trim()) throw new Error('Give the workout a name.');
     if (!Number.isInteger(draft.minutes)||draft.minutes<1||draft.minutes>600) throw new Error('Enter 1 to 600 minutes.');
     for(const field of all('#burn, [data-index]:enabled')) if(!field.reportValidity()) return;
     const result = await request('log'+(draft.id?'?activity='+draft.id:''),{
-      name:draft.name,minutes:draft.minutes,calories:draft.calories,moves,token:draft.token
+      name:draft.name,minutes:draft.minutes,training:draft.training,calories:draft.calories,cardio:draft.cardio?.minutes ? draft.cardio : null,moves,token:draft.token
     },'Saving…');
     location.replace('/workouts?activity='+result.id);
   }
@@ -376,17 +457,21 @@
 
   root.addEventListener('input', event => {
     const el = event.target;
+    if (el.id==='cardio-movement') $('#cardio-choice').textContent = exercises.get(Number(el.value)).name;
     if (el.id==='session-name') draft.name=el.value;
-    if (el.id==='minutes') draft.minutes=Number(el.value);
+    if (el.id==='minutes') {
+      draft.minutes = Number(el.value);
+      if (draft.cardioOnly) draft.cardio.minutes = draft.minutes;
+    }
+    if (el.id==='cardio-minutes') draft.cardio.minutes=Number(el.value);
+    if (el.id==='log-effort') draft.cardio.effort=el.value;
     if (el.id==='burn') draft.calories=el.value?Number(el.value):null;
+    if (el.id==='training') draft.training=el.value;
+    if (['minutes','burn','training','cardio-minutes','log-effort'].includes(el.id)) updateBurn();
     if (el.dataset.index!=null) draft.moves[+el.dataset.index][el.dataset.key]=Number(el.value);
     if (el.dataset.tick!=null) {
       draft.moves[+el.dataset.tick].on=el.checked;
       updateCount();
-    }
-    if (el.closest('#groups') && all('#groups input:checked').length>2) {
-      el.checked=false;
-      notice('Choose up to two muscle groups.');
     }
   });
 
@@ -396,8 +481,18 @@
     switch (cmd) {
       case 'planner': planner();break;
       case 'saved': savedPage();break;
-      case 'generate': await generate(false);break;
-      case 'vary': await generate(true);break;
+      case 'type': showText(true);break;
+      case 'edit-request': planner(planDescription);break;
+      case 'cardio': modal('Plan cardio', $('#cardio-settings').innerHTML);break;
+      case 'plan-cardio': {
+        const minutes = Number($('[name=cardio-time]:checked').value);
+        const cardio = {id:Number($('#cardio-movement').value), minutes, effort:$('[name=cardio-effort]:checked').value};
+        await generate({groups:[], minutes, level:'Beginner', equipment:'Full gym', exclude:[], cardio});
+        break;
+      }
+      case 'muscle': muscleSettings(first);break;
+      case 'generate': await generate(manualPreferences());break;
+      case 'vary': await generate(plan.preferences, plan.moves.map(m=>m.id), planDescription);break;
       case 'review': review();break;
       case 'close': dialog.close();break;
       case 'save':
@@ -413,37 +508,19 @@
         review(); notice('Routine saved. Reopen it anytime from Saved.');break;
       }
       case 'open':
-        savedId=id;plan=copy(saved.find(r=>r.id===id).plan);showPreferences(plan.preferences);review();break;
+        savedId=id;plan=copy(saved.find(r=>r.id===id).plan);planDescription='';review();break;
       case 'remove':
         if (!confirm('Remove this routine? Logged sessions will be kept.')) break;
         await request('routines/'+id,undefined,'Removing…','DELETE');
         saved.splice(saved.findIndex(r=>r.id===id),1);savedPage();break;
       case 'library': library('browse');break;
       case 'back-library': stopAudio();library('browse',undefined,panel.dataset.search);break;
-      case 'avoid': library('omit');break;
-      case 'omit':
-        if(selected.has(id)) selected.delete(id);
-        else if(selected.size<50) selected.add(id);
-        el.querySelector('small').textContent=selected.has(id)?'✓ Excluded':exercises.get(id).group;
-        displayExclusions();break;
       case 'detail': openGuide(plan.moves[id].id,id);break;
       case 'browse': openGuide(id);break;
       case 'swap': stopAudio();library('replace',id);break;
       case 'replace': plan.moves[Number(second)].id=id;savedId=null;review();break;
       case 'speak': speak();break;
-      case 'start': start();break;
-      case 'done': next(false);break;
-      case 'skip': next(true);break;
-      case 'end': if(confirm('End this session and review completed sets?'))end();break;
-      case 'continue': showSet();break;
-      case 'less': case 'more':
-        resting.left = Math.max(0,resting.left+(cmd==='less'?-15:15));
-        resting.until = Date.now()+resting.left*1000;break;
-      case 'pause':
-        resting.paused=!resting.paused;
-        resting.until=Date.now()+resting.left*1000;
-        el.textContent=resting.paused?'Resume':'Pause';break;
-      case 'post':makeDraft(plan.moves,plan.preferences.minutes,plan.name);break;
+      case 'post':makeDraft(plan.moves,plan.preferences.minutes,plan.name,plan.preferences.cardio);break;
       case 'quick':makeDraft();break;
       case 'add':
         if(draft.moves.length>=30)throw new Error('Log up to 30 exercises at once.');
@@ -453,7 +530,7 @@
         dialog.close();displayRows();$('#entries').lastElementChild.scrollIntoView({block:'center'});break;
       case 'submitLog':await saveLog();break;
       case 'summary':summary();break;
-      case 'edit':draft={...entry,moves:entry.moves.map(m=>({...m,on:true}))};showLog();break;
+      case 'edit':draft={...entry,cardio:entry.cardio && {...entry.cardio},training:entry.training || defaultTraining,sessionOnly:!entry.moves.length,moves:entry.moves.map(m=>({...m,on:true}))};showLog();break;
     }
   }
   root.addEventListener('click', event => {
@@ -463,7 +540,11 @@
     const action = el.dataset.do || el.hash.slice(1);
     if (!action) return;
     event.preventDefault();
-    act(action,el).catch(error=>notice(error.message,true));
+    act(action,el).catch(error => {
+      const feedback = $('#settings-feedback');
+      if (dialog.open && feedback) feedback.textContent = error.message;
+      else notice(error.message, true);
+    });
   });
   if (entry) summary();
   else if (params.has('saved')) savedPage();

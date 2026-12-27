@@ -38,7 +38,6 @@
 .w-row button:not(.btn-primary,.w-lift){flex:none}
 .w-actions{width:100%;position:sticky;bottom:0;margin-top:6px;border-radius:18px 18px 0 0;gap:8px}
 .w-actions>*{width:100%}
-#w-planner .w-actions{bottom:calc(68px + env(safe-area-inset-bottom))}
 .w-actions .btn-secondary{font-size:14px}
 #workouts{padding-bottom:env(safe-area-inset-bottom)}
 #workouts .w-link,.w-secondary{min-height:42px;color:var(--w-link);font-size:14px;font-weight:700;overflow-wrap:anywhere}
@@ -49,14 +48,24 @@
 .w-options input{position:absolute;opacity:0;width:100%;height:100%;cursor:pointer}
 .w-options input:checked+span{background:var(--w-tone);border-color:#a378ff;color:var(--w-link)}
 .w-options input:focus-visible+span{outline:2px solid #259fff}
+.w-muscles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#workouts .w-muscle{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:60px;padding:12px 14px;text-align:left;font-weight:700}
+.w-muscle span{font-size:21px;color:var(--w-link)}
+.w-muscle:is(:hover,:focus-visible){background:var(--w-tone);border-color:var(--w-link)}
+.w-gear summary{cursor:pointer;color:var(--w-link);padding:8px 0;font-size:14px;font-weight:650}
+.w-gear label{display:block;padding:6px 0}
+#w-exclusions input{accent-color:var(--w-link)}
+.w-request-summary{color:var(--w-sub);font-size:14px;overflow-wrap:anywhere}
+#settings-feedback:empty{display:none}
 #request-workout{background:linear-gradient(115deg,#2a1d54,#583596);border-radius:21px;padding:16px;color:white;gap:9px}
 #request-workout textarea{resize:vertical;background:#140b2c55;color:white;border-color:#ffffff44}
 #request-workout textarea::placeholder,#request-workout #record-status{color:#d9c8fc}
 #request-workout button{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:650;border-radius:12px;padding:10px;background:#ffffff21}
 #request-workout [data-send]{background:#eae1ff;color:#472080}
-#request-workout[data-recording] [data-send]{display:none}
+#request-workout[data-recording] :is([data-send],[data-do=type]){display:none}
 #request-workout button[data-recording]{background:#9f1239}
 #record-timer{font-size:12px}
+.w-energy p{font-weight:650}
 .w-lift.card,.w-log.card{padding:11px 12px;display:flex;align-items:center;gap:12px;text-align:left;min-height:72px;border-radius:18px;background:var(--w-card);width:100%;font-weight:650;font-size:15px;line-height:1.35}
 .w-lift>span{min-width:0;overflow-wrap:anywhere}
 .w-lift b{margin-left:auto;color:var(--w-link);font-size:22px}
@@ -65,7 +74,6 @@
 #w-dialog::backdrop{background:#060721b3;backdrop-filter:blur(5px)}
 #w-panel{margin-top:14px}
 #w-list{gap:9px}
-#workouts progress{width:100%;height:9px;accent-color:#9151fc}
 .w-log.card{justify-content:space-between;gap:8px}
 .w-log label{display:flex;gap:9px;align-items:center}
 .w-log input[type=checkbox]{accent-color:#8342ec;width:22px;height:22px;flex:none}
@@ -78,15 +86,12 @@
 .w-stats>div{flex:1}
 .w-stats>div+div{border-left:1px solid var(--w-line)}
 .w-stats b{display:block;color:var(--w-link);font-size:22px}
-.w-rest,.w-center{text-align:center}
-.w-rest>p{margin:24px 0 8px;color:var(--w-ok);font-size:14px}
-.w-rest .w-row{justify-content:center;margin-bottom:25px}
-#countdown,.w-success{display:grid;place-items:center;border-radius:50%;margin:30px auto;color:var(--w-ok)}
-#countdown{width:205px;height:205px;background:radial-gradient(closest-side,var(--w-base) 93%,transparent 94%),conic-gradient(var(--w-ok) var(--remaining),var(--w-line) 0deg);font-weight:750;font-size:45px;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.w-center{text-align:center}
+.w-success{display:grid;place-items:center;border-radius:50%;margin:30px auto;color:var(--w-ok)}
 .w-success{font-size:46px;width:96px;height:96px;background:#10bb941a;box-shadow:0 0 0 9px #54dbb410,0 0 0 19px #54dbb407}
 @media(max-width:380px){
   .workout-banner::before{width:106px}
-  .workout-banner a,#request-workout button,.w-actions button,.w-rest button{font-size:13px;padding-inline:9px}
+  .workout-banner a,#request-workout button,.w-actions button{font-size:13px;padding-inline:9px}
   .w-lift.card,.w-log.card{padding:9px;gap:8px}
   .w-counts input{width:43px}
   #workouts .w-log label{font-size:13px}

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app import activities, speech, workouts
 from app.config import Settings
 from app.deps import current_user, get_ai_limiter, get_db, get_settings
-from app.exercises import EXERCISES, GROUPS, MOTIONS
+from app.exercises import GROUPS, GUIDES, MOTIONS, WARMUPS
 from app.languages import BY_SARVAM_CODE, SPOKEN
 from app.llm import make_sarvam_asker
 from app.models import Activity, User, WorkoutLog, WorkoutRoutine
@@ -25,7 +25,7 @@ PRIVATE = {"Cache-Control": "no-store"}
 
 
 def catalog():
-    for exercise in EXERCISES.values():
+    for exercise in GUIDES.values():
         yield dict(asdict(exercise), motion=MOTIONS.get(exercise.id))
 
 
@@ -50,10 +50,12 @@ def page(request: Request, user: User = Depends(current_user), session: Session 
         a = activity_for(session, user.owner, activity)
         log = dict(id=a.id, day=a.day.isoformat(), name=a.workout.name, moves=a.workout.moves,
                    minutes=a.minutes, calories=a.calories if a.workout.manual_calories else None,
-                   burned=a.calories, token=a.workout.token)
+                   burned=a.calories, token=a.workout.token, training=a.workout.training,
+                   weight_kg=a.workout.weight_kg, cardio=a.workout.cardio)
     equipment = {name: sorted(items) if items is not None else None
                  for name, items in workouts.EQUIPMENT.items()}
-    data = dict(catalog=list(catalog()), saved=entries, log=log,
+    data = dict(catalog=list(catalog()), saved=entries, log=log, trainingMET=workouts.TRAINING_MET,
+                defaultTraining=workouts.DEFAULT_TRAINING, warmups=WARMUPS, cardioMET=workouts.CARDIO_MET,
                 weight=activities.body_weight(session, user.owner), equipment=equipment)
     return templates.TemplateResponse(request, "workouts.html", {
         "data": data, "groups": GROUPS, "levels": workouts.LEVELS, "durations": workouts.DURATIONS,
@@ -81,10 +83,11 @@ def plan(body: workouts.PlanRequest, user: User = Depends(current_user), session
          settings: Settings = Depends(get_settings), limiter: RateLimiter = Depends(get_ai_limiter)):
     if not body.previous:
         for routine in routines(session, user.owner):
-            if (routine.plan["preferences"] == body.preferences.model_dump()
+            if (routine.plan["preferences"] == body.preferences.model_dump(exclude_none=True)
                     and all(move["id"] in MOTIONS for move in routine.plan["moves"])):
                 return {"id": routine.id, "plan": workouts.Routine.model_validate(routine.plan)}
-    charge(limiter, user, "workout")
+    if body.preferences.groups:
+        charge(limiter, user, "workout")
     try:
         return {"id": None, "plan": workouts.generate(body, make_sarvam_asker(settings))}
     except ParseError as exc:
@@ -93,7 +96,7 @@ def plan(body: workouts.PlanRequest, user: User = Depends(current_user), session
 
 @router.post("/routines")
 def save_routine(body: workouts.Routine, user: User = Depends(current_user), session: Session = Depends(get_db)):
-    data = body.model_dump()
+    data = body.model_dump(exclude_none=True)
     existing = list(routines(session, user.owner))
     for row in existing:
         if row.plan == data:
@@ -127,11 +130,26 @@ def log_workout(body: workouts.Completed, activity: int | None = None, user: Use
     else:
         row = Activity(owner=user.owner, kind="gym", day=settings.today(), workout=WorkoutLog(token=body.token))
         session.add(row)
-    with session.no_autoflush:
-        weight = activities.body_weight(session, user.owner)
+    workout = row.workout
+    training = body.training or workout.training or workouts.DEFAULT_TRAINING
+    # Older logs only recorded the final calorie number. Preserve it on unrelated edits.
+    keep_legacy = (activity is not None and workout.training is None and not workout.manual_calories
+                   and row.minutes == body.minutes and training == workouts.DEFAULT_TRAINING
+                   and row.calories > 0 and body.calories is None and not body.cardio)
+    if not keep_legacy:
+        with session.no_autoflush:
+            weight = workout.weight_kg or activities.body_weight(session, user.owner)
+        workout.weight_kg = weight
+        workout.training = training
+        cardio = body.cardio
+        weighted_minutes = workouts.TRAINING_MET[training] * (body.minutes - (cardio.minutes if cardio else 0))
+        if cardio:
+            weighted_minutes += workouts.CARDIO_MET[cardio.id][cardio.effort] * cardio.minutes
+        row.calories = body.calories if body.calories is not None else (
+            int(weighted_minutes * weight / 60 + 0.5) if weight else 0)
+    workout.cardio = body.cardio.model_dump() if body.cardio else None
+    row.kind = ("cycling" if body.cardio.id == 12001 else "walking") if body.cardio and body.minutes == body.cardio.minutes else "gym"
     row.minutes = body.minutes
-    # No weigh-in or watch reading: leave burn unestimated. A missing value contributes zero to totals.
-    row.calories = body.calories or (activities.estimate_calories("gym", row.minutes, weight) if weight else 0)
     row.workout.manual_calories = body.calories is not None
     row.workout.name = body.name
     row.workout.moves = [move.model_dump() for move in body.moves]
@@ -155,7 +173,7 @@ _cache_lock = threading.Lock()
 @router.get("/cue/{exercise_id}/{language}")
 def cue(exercise_id: int, language: str, user: User = Depends(current_user), settings: Settings = Depends(get_settings),
         limiter: RateLimiter = Depends(get_ai_limiter), byte_range: str | None = Header(None, alias="Range")):
-    if exercise_id not in EXERCISES or language not in BY_SARVAM_CODE:
+    if exercise_id not in GUIDES or language not in BY_SARVAM_CODE:
         raise HTTPException(404, "Unavailable exercise or language.")
     key = (exercise_id, language)
     with _audio_locks[exercise_id % len(_audio_locks)]:
@@ -163,7 +181,7 @@ def cue(exercise_id: int, language: str, user: User = Depends(current_user), set
             audio = _audio_cache.get(key)
         if audio is None:
             charge(limiter, user, "workout-audio")
-            exercise = EXERCISES[exercise_id]
+            exercise = GUIDES[exercise_id]
             try:
                 audio = speech.speak(settings, f"{exercise.name}. {exercise.cue}", BY_SARVAM_CODE[language])
             except speech.SpeechError as exc:

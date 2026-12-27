@@ -75,3 +75,25 @@ EXERCISES = {x.id: x for x in (
 
 MOTIONS = {int(key): slug for key, slug in json.loads(Path(__file__).with_name("exercise_3d.json").read_text()).items()}
 GROUPS = sorted({e.group for e in EXERCISES.values()})
+
+
+# These guides have duration-based instructions and do not belong in the strength set/rep catalog.
+EXTRA_GUIDES = {ex.id: ex for ex in (
+    Exercise(11001, "Arm circles", "Warm-up", "Bodyweight",
+             "Extend your arms to the sides. Make small, slow circles in each direction within a comfortable range."),
+    Exercise(11002, "Front-to-back leg swings", "Warm-up", "Bodyweight",
+             "Use a stable support for balance. Gently swing one leg forward and back, then switch sides."),
+    Exercise(11003, "Open-book rotations", "Warm-up", "Bodyweight",
+             "Lie on your side with your knees bent and stacked. Open your top arm slowly, then return. Switch sides."),
+    Exercise(11004, "Hip circles", "Warm-up", "Bodyweight",
+             "Stand with soft knees. Slowly trace a small circle with your hips, then reverse direction."),
+    Exercise(12001, "Indoor cycling", "Cardio", "Stationary bike",
+             "Adjust the saddle so your knee stays slightly bent at the bottom of the stroke. Pedal smoothly."),
+    Exercise(12002, "Incline treadmill walk", "Cardio", "Treadmill",
+             "Start at a comfortable walking speed. Look ahead and take natural steps as you adjust the incline."),
+)}
+GUIDES = EXERCISES | EXTRA_GUIDES
+WARMUPS = {
+    "Chest": 11001, "Shoulders": 11001, "Biceps": 11001, "Triceps": 11001,
+    "Back": 11003, "Core": 11004, "Legs": 11002, "Cardio": 11002,
+}

@@ -17,26 +17,41 @@
   <div id="w-status" role="status" hidden></div>
   <div id="w-content"></div>
   <form id="request-workout" class="w-voice" hidden>
-    <label for="workout-text" id="voice-label">Describe your workout</label>
-    <textarea class="field" rows="2" id="workout-text" maxlength="500" placeholder="Aaj chest aur triceps, full gym, 30 minutes" required></textarea>
+    <h2 id="voice-label">Plan by voice</h2>
     <div class="w-row">
       <button type="button" data-workout-mic disabled>
         <span id="record-mic">{{ icon("mic") }}</span><span id="record-stop" hidden>■</span>
         <span id="record-label">Record request</span>
       </button>
       <span id="record-timer" hidden></span>
-      <button type="submit" data-send>Apply {{ icon("sparkle") }}</button>
+      <button type="button" data-do="type" aria-controls="w-type" aria-expanded="false">Type instead</button>
     </div>
     <p id="record-status" role="status"></p>
+    <div id="w-type" class="w-stack" hidden>
+      <label for="workout-text">Workout description</label>
+      <textarea class="field" rows="2" id="workout-text" maxlength="500" placeholder="Aaj chest aur triceps, full gym, 30 minutes" required></textarea>
+      <button type="submit" data-send>Show exercises</button>
+    </div>
   </form>
   <section id="w-planner" class="w-stack">
-    <div class="w-row"><h1>What’s the plan?</h1><button class="w-link" data-do="library">Exercises</button></div>
+    <div class="w-row">
+      <h1>Plan a workout</h1>
+      <button type="button" class="w-link" data-do="library" aria-haspopup="dialog" aria-label="Browse all exercises">Browse all</button>
+    </div>
     <div id="w-plan-voice"></div>
-    <fieldset><legend>Muscle groups · choose up to two</legend>
-      <div class="w-options" id="groups">{% for group in groups %}
-        <label><input type="checkbox" value="{{ group }}" {% if group == 'Chest' %}checked{% endif %}><span>{{ group }}</span></label>
-      {% endfor %}</div>
-    </fieldset>
+    <h2 id="muscle-title">What are you training?</h2>
+    <div class="w-muscles" aria-labelledby="muscle-title" role="group">{% for group in groups %}
+      <button class="card w-muscle" data-do="muscle:{{ group }}" aria-haspopup="dialog">{{ group }}<span aria-hidden="true">›</span></button>
+    {% endfor %}
+      <button class="card w-muscle" data-do="cardio" aria-haspopup="dialog">Cardio<span aria-hidden="true">›</span></button>
+    </div>
+    <button class="w-link" data-do="quick">Already trained? Quick log</button>
+  </section>
+  <dialog id="w-dialog" aria-labelledby="w-dialog-title"><div class="w-row"><h2 id="w-dialog-title"></h2>
+    <button class="btn-icon" data-do="close" aria-label="Close">{{ icon("x") }}</button></div>
+    <div id="w-panel" class="w-stack"></div>
+  </dialog>
+  <template id="muscle-settings">
     <fieldset><legend>How much time?</legend>
       <div class="w-options">{% for minutes in durations %}
         <label><input type="radio" name="duration" value="{{ minutes }}" {% if minutes == 30 %}checked{% endif %}><span>{{ minutes }} min</span></label>
@@ -47,18 +62,33 @@
         <label><input type="radio" name="level" value="{{ level }}" {% if loop.first %}checked{% endif %}><span>{{ level }}</span></label>
       {% endfor %}</div>
     </fieldset>
-    <label>Equipment<select id="equipment" class="field">{% for name in data.equipment %}<option>{{ name }}</option>{% endfor %}</select></label>
-    <button data-do="avoid" id="exclude" class="w-link">＋ Exclude exercises</button>
-    <p class="w-muted">Only choose movements you can do comfortably. For pain or injury, seek qualified guidance before training.</p>
-    <div class="w-actions">
-      <button class="btn-primary" data-do="generate">{{ icon("sparkle") }} Create my workout</button>
-      <button class="w-link" data-do="quick">Already trained? Quick log</button>
-    </div>
-  </section>
-  <dialog id="w-dialog"><div class="w-row"><h2 id="w-dialog-title"></h2>
-    <button class="btn-icon" data-do="close" aria-label="Close">{{ icon("x") }}</button></div>
-    <div id="w-panel" class="w-stack"></div>
-  </dialog>
+    <details class="w-gear">
+      <summary><span id="gear-summary">Full gym</span> · Change</summary>
+      <label>Equipment<select id="equipment" class="field">{% for name in data.equipment %}<option>{{ name }}</option>{% endfor %}</select></label>
+      <details><summary>Exclude exercises</summary><div id="w-exclusions"></div></details>
+    </details>
+    <button class="btn-primary" data-do="generate">Show exercises</button>
+    <p id="settings-feedback" role="status"></p>
+  </template>
+  <template id="cardio-settings">
+    <fieldset><legend>How much time?</legend><div class="w-options">
+      {% for minutes in [10, 15, 20, 30, 45] %}
+      <label><input type="radio" name="cardio-time" value="{{ minutes }}" {% if minutes == 20 %}checked{% endif %}><span>{{ minutes }} min</span></label>
+      {% endfor %}
+    </div></fieldset>
+    <fieldset><legend>Effort</legend><div class="w-options">
+      {% for effort in ["Easy","Moderate"] %}
+      <label><input type="radio" name="cardio-effort" value="{{ effort }}" {% if loop.first %}checked{% endif %}><span>{{ effort }}</span></label>
+      {% endfor %}
+    </div></fieldset>
+    <details class="w-gear"><summary><span id="cardio-choice">Indoor cycling</span> · Change</summary>
+      <label>Movement<select class="field" id="cardio-movement">
+      {% for exercise in data.catalog if exercise.group == "Cardio" %}<option value="{{ exercise.id }}">{{ exercise.name }}</option>{% endfor %}
+      </select></label>
+    </details>
+    <button class="btn-primary" data-do="plan-cardio">Show workout</button>
+    <p id="settings-feedback" role="status"></p>
+  </template>
   <template id="motion-controls">
     <div class="motion-stage">
       <div class="motion-surface"></div>
@@ -88,7 +118,7 @@
     <div class="w-row">
       <select class="field" id="cue-lang" aria-label="Instruction language">{% for lang in languages %}
         <option value="{{ lang.sarvam }}">{{ lang.native }}</option>{% endfor %}</select>
-      <button class="btn-secondary" data-do="speak">{{ icon("speaker") }} Listen</button>
+      <button class="btn-secondary" data-do="speak">{{ icon("speaker") }} <span id="cue-label">Hear form</span></button>
     </div>
     <p class="w-muted" role="status" id="cue-status"></p>
   </template>
