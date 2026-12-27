@@ -36,6 +36,30 @@ Tap an exercise for a form cue, available images or video, and **Listen** in you
 
 Set `SARVAM_API_KEY` for voice, planning and spoken cues, even if meals use Gemini. Manual logging, browsing the exercise library and training from saved routines work without AI calls. The [exercise media and credits](app/static/exercises/CREDITS.md) ship with the app. Images and videos are served locally.
 
+### Explore an exercise in 3D
+
+Open **Workout → Exercises** or tap a movement in your routine. For exercises marked **3D**, select **View in 3D**. Drag to rotate, pinch to zoom, slow down playback, switch body models or highlight a muscle. **Compare form** demonstrates common mistakes. Choose **Show correct form** to see the correction from the same angle. These are illustrative animations. The player does not record or assess your own movement.
+
+The browser loads the player and selected movement on demand from FitSensAI. **Close 3D** brings back the available video or illustrations. The original cues remain accessible if the browser cannot render 3D. The viewer works without an AI key.
+
+<details>
+<summary>3D asset credits and rebuild instructions for contributors</summary>
+
+The [exercise mapping](app/exercise_3d.json) associates stable FitSensAI IDs with 46 movements from [TalktoFit 3D Exercises](https://github.com/cihataykas/talktofit-3d-exercises/tree/f28f0b3bc43bdb826dd366a48aceba1b00261d20). The [MIT notices](app/static/exercises-3d/LICENSES.txt) cover the player and exercise assets by Mustafa Cihat Aykaş, gym3d equipment by devteamdrew and Three.js. See the [upstream asset provenance](https://github.com/cihataykas/talktofit-3d-exercises/blob/f28f0b3bc43bdb826dd366a48aceba1b00261d20/PROVENANCE.md).
+
+The compiled module and selected assets are already included. To rebuild them after changing the mapping, use a separate checkout and Node.js 22 or newer. From the FitSensAI root, run
+
+```bash
+git clone https://github.com/cihataykas/talktofit-3d-exercises.git ../fit-3d-source
+git -C ../fit-3d-source checkout --detach f28f0b3bc43bdb826dd366a48aceba1b00261d20
+npm install --prefix ../fit-3d-source/web --registry=https://registry.npmjs.org --ignore-scripts --save-exact three@0.188.0 esbuild@0.25.12
+uv run python scripts/build_exercises_3d.py ../fit-3d-source
+```
+
+Review equipment, posture and movement against the existing guide for each new mapping. The build copies the files referenced by both body variants. If removing mappings, review unused clips and shared assets separately.
+
+</details>
+
 ## Languages
 
 Log meals in English or any of these 10 Indian languages, in their own script, in English letters, or mixed with English:

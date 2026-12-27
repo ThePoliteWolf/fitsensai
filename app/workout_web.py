@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app import activities, speech, workouts
 from app.config import Settings
 from app.deps import current_user, get_ai_limiter, get_db, get_settings
-from app.exercises import EXERCISES, GROUPS, MEDIA
+from app.exercises import EXERCISES, GROUPS, MEDIA, MOTIONS
 from app.languages import BY_SARVAM_CODE, SPOKEN
 from app.llm import make_sarvam_asker
 from app.models import Activity, User, WorkoutLog, WorkoutRoutine
@@ -31,7 +31,7 @@ def catalog():
         images = [f"/static/exercises/{i}-{n}.{'jpg' if i == 1091 else 'png'}"
                   for n, _ in enumerate(media.get("images", []))]
         video = f"/static/exercises/{i}.mp4" if media.get("video") else None
-        yield dict(asdict(exercise), pictures=images, movie=video, sources=media,
+        yield dict(asdict(exercise), pictures=images, movie=video, sources=media, motion=MOTIONS.get(str(i)),
                    thumbnail=images[0] if images else (f"/static/exercises/{i}.jpg" if video else None),
                    artist={957: "utkb", 1091: "clafal"}.get(i, "Everkinetic"))
 

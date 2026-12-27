@@ -99,3 +99,26 @@
   .w-counts input{width:43px}
   #workouts .w-log label{font-size:13px}
 }
+
+/* One optional viewer per guide. The poster and form cues work without WebGL. */
+fit-motion,.motion-view{display:grid;gap:10px;min-width:0}
+.motion-message:empty,.motion-fallback:empty{display:none}
+.motion-toggle,.motion-controls button,.motion-controls select,.motion-compare{
+  min-height:44px;padding:8px 10px;border-radius:13px;border:1px solid var(--w-line);
+  background:var(--w-card);color:inherit;font-size:14px;font-weight:650;min-width:0
+}
+.motion-toggle,.motion-controls button,.motion-compare{background:var(--w-tone);color:var(--w-link)}
+.motion-toggle[aria-expanded=true]{background:var(--w-card)}
+.motion-stage{background:radial-gradient(ellipse at 50% 50%,#fff,#e7e4f4);color:#4e4564;overflow:hidden;border-radius:20px}
+.motion-surface{height:clamp(215px,35dvh,345px);width:100%;position:relative}
+.motion-surface canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.motion-caption{font-size:12px;font-weight:650;text-align:center;padding:6px 8px}
+.motion-controls{display:flex;gap:6px;align-items:center}
+.motion-controls>*{flex:1;min-width:0}
+#workouts .motion-controls label{font-size:12px;color:var(--w-sub)}
+.motion-controls label select{display:block;width:100%;margin-top:4px}
+.motion-controls select{padding:6px 4px;font-size:13px}
+.motion-controls select:disabled{opacity:.6}
+.motion-warning{display:grid;gap:8px;background:#e3fbed;color:#085134;padding:10px;font-size:14px;border-radius:14px}
+.motion-caption.is-wrong,.motion-warning.is-wrong{background:#ffe1df;color:#8a1616}
+.motion-view small a{color:var(--w-link);text-decoration:underline}

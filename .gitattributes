@@ -1,0 +1,4 @@
+# Preserve the exact byte offsets in motion clips, body rigs and equipment.
+app/static/exercises-3d/**/*.bin binary
+# The generated bundle contains multiline Three.js shader strings.
+app/static/exercises-3d/player.js linguist-generated=true -whitespace

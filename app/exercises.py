@@ -74,4 +74,5 @@ EXERCISES = {x.id: x for x in (
 )}
 
 MEDIA = json.loads(Path(__file__).with_name("exercise_media.json").read_text())
+MOTIONS = json.loads(Path(__file__).with_name("exercise_3d.json").read_text())
 GROUPS = sorted({e.group for e in EXERCISES.values()})

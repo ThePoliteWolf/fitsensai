@@ -159,12 +159,13 @@
   });
 
   function thumb(ex) {
-    return ex.thumbnail ? `<img alt="" loading="lazy" src="${ex.thumbnail}">` : '<span class="w-placeholder">＋</span>';
+    return ex.thumbnail ? `<img alt="" loading="lazy" src="${ex.thumbnail}">` : '<span class="w-placeholder">'+(ex.motion?'3D':'Aa')+'</span>';
   }
   function row(id, action, info) {
     const ex = exercises.get(id);
     return button(action, thumb(ex) + '<span>' + esc(ex.name) + '<small>' +
-      esc(info || ex.group + ' · ' + ex.equipment) + '</small></span><b>›</b>', 'w-lift card');
+      esc(info || ex.group + ' · ' + ex.equipment) + (ex.motion && ex.thumbnail ? ' · 3D' : '') +
+      '</small></span><b>›</b>', 'w-lift card');
   }
 
   function library(mode, index, query = '') {
@@ -243,10 +244,15 @@
     if (ex.movie) credits.push(credit('Goulart','4.0', source(ex.sources.video,'Video')+' · trimmed, muted and resized, with stills where used'));
     if (pictures) credits.push(credit(ex.artist,ex.artist === 'Everkinetic'?'3.0':'4.0',
       ex.sources.images.map((u,i)=>source(u,'Illustration '+(i+1))).join(' · ')));
-    return (ex.movie ? '<video class="w-movie" muted playsinline loop controls preload="none" poster="'+ex.thumbnail+
+    const media = (ex.movie ? '<video class="w-movie" muted playsinline loop controls preload="none" poster="'+ex.thumbnail+
       '" src="'+ex.movie+'"></video>' : '') +
       (pictures ? (ex.movie?'<details><summary>View illustrations</summary>':'')+
-        '<div class="w-pics">'+pictures+'</div>'+(ex.movie?'</details>':'') : '') +
+        '<div class="w-pics">'+pictures+'</div>'+(ex.movie?'</details>':'') : '');
+    const viewer = ex.motion ? '<fit-motion data-slug="'+esc(ex.motion)+'" data-name="'+esc(ex.name)+'">'+
+      '<button type="button" hidden class="motion-toggle" aria-expanded="false">View in 3D</button>'+
+      '<p class="w-muted motion-message" role="status"></p><div class="motion-view" hidden></div>'+
+      '<div class="motion-fallback">'+media+'</div></fit-motion>' : media;
+    return viewer +
       '<div class="card w-stack"><h3>Form cue</h3><p>'+esc(ex.cue)+'</p>'+$('#w-language').innerHTML+'</div>'+
       (credits.length?'<details class="w-muted"><summary>Media credits · wger</summary>'+credits.join('<br>')+'</details>':'');
   }
