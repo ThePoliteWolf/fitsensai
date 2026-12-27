@@ -1,6 +1,6 @@
 # Exercise media
 
-The media in this directory comes from [wger](https://wger.de/). The [source manifest](../../exercise_media.json) lists the original URLs by exercise ID. See the [catalog](../../exercises.py) for exercise names. The app also links to each source and license under **Media credits**.
+The archived media in this directory comes from [wger](https://wger.de/). The [source manifest](../../exercise_media.json) lists the original URLs by exercise ID. See the [catalog](../../exercises.py) for exercise names. The current workout guides use [3D assets](../exercises-3d/LICENSES.txt).
 
 | Files | Creator | License |
 | --- | --- | --- |

@@ -28,19 +28,19 @@ Each account has its own log, goals and saved foods. In **Account**, you can cha
 
 Open **Workout** and pick up to two muscle groups, your equipment, experience and time. You can also type or record “Aaj chest aur triceps, full gym, 30 minutes.” Review the transcript, tap **Apply**, check the settings and select **Create my workout**. Sarvam 105B selects exercises from a local catalog. The server checks the selections, exclusions, sets, reps and estimated duration.
 
-Tap an exercise for a form cue, available images or video, and **Listen** in your preferred language. You can swap exercises and save a routine. Matching saved routines are reused automatically. Choose **New variation** to request another plan.
+New plans and swaps use exercises with 3D guides. Tap a movement to see the animation and form cue, or choose **Listen** in your preferred language. Matching saved routines with 3D guides are reused automatically. Choose **New variation** to request another plan.
 
 - **Start workout** tracks completed sets and rest breaks. End the session to review and save your work.
 - **Log completed workout** lets you check off exercises and edit sets, reps and minutes without starting a timer.
 - **Already trained? Quick log** lets you enter a session from scratch. Review it before saving to Activity. You can edit it later or export completed exercises as CSV.
 
-Set `SARVAM_API_KEY` for voice, planning and spoken cues, even if meals use Gemini. Manual logging, browsing the exercise library and training from saved routines work without AI calls. The [exercise media and credits](app/static/exercises/CREDITS.md) ship with the app. Images and videos are served locally.
+Set `SARVAM_API_KEY` for voice, planning and spoken cues, even if meals use Gemini. Manual logging, browsing the exercise library and training from saved routines work without AI calls.
 
 ### Explore an exercise in 3D
 
-Open **Workout → Exercises** or tap a movement in your routine. For exercises marked **3D**, select **View in 3D**. Drag to rotate, pinch to zoom, slow down playback, switch body models or highlight a muscle. **Compare form** demonstrates common mistakes. Choose **Show correct form** to see the correction from the same angle. These are illustrative animations. The player does not record or assess your own movement.
+Open **Workout → Exercises** and pick a movement. The 3D guide opens automatically, including during guided sets. Drag to rotate, pinch to zoom, slow down playback, switch body models or highlight a muscle. **Compare form** demonstrates common mistakes. Choose **Show correct form** to see the correction from the same angle. These are illustrative animations. The player does not record or assess your own movement.
 
-The browser loads the player and selected movement on demand from FitSensAI. **Close 3D** brings back the available video or illustrations. The original cues remain accessible if the browser cannot render 3D. The viewer works without an AI key.
+The browser loads only the selected movement and its required assets from FitSensAI. If playback fails, use **Retry 3D** or follow the form cue. Quick log, history and previously saved routines still support movements that have only written and spoken cues.
 
 <details>
 <summary>3D asset credits and rebuild instructions for contributors</summary>

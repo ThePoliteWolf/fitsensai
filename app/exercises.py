@@ -1,4 +1,4 @@
-"""Local exercise catalog. Numbers match wger IDs, except our text-only entries above 10000."""
+"""Stable exercise IDs for routines and logs, with matching 3D movement IDs where available."""
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -73,6 +73,5 @@ EXERCISES = {x.id: x for x in (
     Exercise(1091, "Plank shoulder taps", "Core", "Bodyweight", "From a high plank, tap the opposite shoulder. Alternate hands while keeping your hips still."),
 )}
 
-MEDIA = json.loads(Path(__file__).with_name("exercise_media.json").read_text())
-MOTIONS = json.loads(Path(__file__).with_name("exercise_3d.json").read_text())
+MOTIONS = {int(key): slug for key, slug in json.loads(Path(__file__).with_name("exercise_3d.json").read_text()).items()}
 GROUPS = sorted({e.group for e in EXERCISES.values()})

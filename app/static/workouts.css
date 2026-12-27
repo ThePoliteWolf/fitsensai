@@ -61,17 +61,11 @@
 .w-lift>span{min-width:0;overflow-wrap:anywhere}
 .w-lift b{margin-left:auto;color:var(--w-link);font-size:22px}
 .w-lift small{display:block;margin-top:5px;font-size:12px;font-weight:500;color:var(--w-sub)}
-.w-lift img,.w-placeholder{background:#ebe7f8;color:#683bb4;width:64px;height:60px;flex:none;padding:3px;border-radius:12px;object-fit:contain;display:grid;place-items:center;font-size:26px}
-.w-lift img[src$=".jpg"]{object-fit:cover;padding:0}
+.w-lift .w-3d{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:13px;background:var(--w-tone);color:var(--w-link);font-size:14px;font-weight:800}
 #w-dialog{margin:auto;width:min(94vw,460px);max-height:87dvh;padding:16px 18px 22px;border-radius:23px;color:inherit;background:var(--w-base);overscroll-behavior:contain}
 #w-dialog::backdrop{background:#060721b3;backdrop-filter:blur(5px)}
 #w-panel{margin-top:14px}
 #w-list{gap:9px}
-.w-pics{display:flex;justify-content:center;background:#eeeafc;padding:12px;gap:4px;border-radius:19px;flex-wrap:wrap;margin-top:8px}
-.w-pics img{max-width:100%;flex:1;width:42%;max-height:235px;object-fit:contain;mix-blend-mode:multiply}
-.w-movie{width:100%;aspect-ratio:16/9;background:#090b14;border-radius:18px}
-#workouts details a{text-decoration:underline}
-#workouts summary{cursor:pointer;color:var(--w-link);font-weight:600;padding:8px 0}
 #workouts progress{width:100%;height:9px;accent-color:#9151fc}
 .w-log.card{justify-content:space-between;gap:8px}
 .w-log label{display:flex;gap:9px;align-items:center}
@@ -95,20 +89,19 @@
   .workout-banner::before{width:106px}
   .workout-banner a,#request-workout button,.w-actions button,.w-rest button{font-size:13px;padding-inline:9px}
   .w-lift.card,.w-log.card{padding:9px;gap:8px}
-  .w-lift img{width:50px;height:51px}
   .w-counts input{width:43px}
   #workouts .w-log label{font-size:13px}
 }
 
-/* One optional viewer per guide. The poster and form cues work without WebGL. */
+/* Load a single animation when its guide opens. Reserve space while it loads. */
 fit-motion,.motion-view{display:grid;gap:10px;min-width:0}
-.motion-message:empty,.motion-fallback:empty{display:none}
-.motion-toggle,.motion-controls button,.motion-controls select,.motion-compare{
+.motion-message:empty{display:none}
+fit-motion[aria-busy=true] .motion-message{display:grid;place-items:center;min-height:clamp(215px,35dvh,345px);background:var(--w-tone);border-radius:20px}
+.motion-retry,.motion-controls button,.motion-controls select,.motion-compare{
   min-height:44px;padding:8px 10px;border-radius:13px;border:1px solid var(--w-line);
   background:var(--w-card);color:inherit;font-size:14px;font-weight:650;min-width:0
 }
-.motion-toggle,.motion-controls button,.motion-compare{background:var(--w-tone);color:var(--w-link)}
-.motion-toggle[aria-expanded=true]{background:var(--w-card)}
+.motion-retry,.motion-controls button,.motion-compare{background:var(--w-tone);color:var(--w-link)}
 .motion-stage{background:radial-gradient(ellipse at 50% 50%,#fff,#e7e4f4);color:#4e4564;overflow:hidden;border-radius:20px}
 .motion-surface{height:clamp(215px,35dvh,345px);width:100%;position:relative}
 .motion-surface canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none}

@@ -89,7 +89,6 @@
     dialog.scrollTop = 0;
   }
   dialog.addEventListener('close', () => {
-    panel.querySelector('video')?.pause();
     stopAudio();
     panel.replaceChildren();
   });
@@ -158,27 +157,25 @@
     } catch (e) { notice(e.message, true); }
   });
 
-  function thumb(ex) {
-    return ex.thumbnail ? `<img alt="" loading="lazy" src="${ex.thumbnail}">` : '<span class="w-placeholder">'+(ex.motion?'3D':'Aa')+'</span>';
-  }
   function row(id, action, info) {
     const ex = exercises.get(id);
-    return button(action, thumb(ex) + '<span>' + esc(ex.name) + '<small>' +
-      esc(info || ex.group + ' · ' + ex.equipment) + (ex.motion && ex.thumbnail ? ' · 3D' : '') +
-      '</small></span><b>›</b>', 'w-lift card');
+    const badge = ex.motion ? '<span class="w-3d">3D</span>' : '';
+    return button(action, badge + '<span>' + esc(ex.name) + '<small>' +
+      esc(info || ex.group + ' · ' + ex.equipment) + '</small></span><b>›</b>', 'w-lift card');
   }
 
   function library(mode, index, query = '') {
     const pref = plan?.preferences;
     const valid = catalog.filter(ex => {
       if (mode === 'include') return !draft.moves.some(m => m.id === ex.id);
+      if (!ex.motion) return false;
       if (mode !== 'replace') return true;
       const allowed = equipment[pref.equipment];
       return ex.group === exercises.get(plan.moves[index].id).group &&
         !(ex.advanced && pref.level === 'Beginner') && (!allowed || allowed.includes(ex.equipment)) &&
         !pref.exclude.includes(ex.id) && !plan.moves.some(m => m.id === ex.id);
     });
-    const title = {browse:'Exercise library', omit:'Exclude exercises', include:'Add exercise', replace:'Swap exercise'}[mode];
+    const title = {browse:'3D exercise library', omit:'Exclude exercises', include:'Add exercise', replace:'Swap exercise'}[mode];
     modal(title, '<input class="field" id="search-lift" placeholder="Search by exercise, muscle or equipment" aria-label="Find exercise">' +
       '<div id="w-list" class="w-stack"></div>' + button('close', 'Done', 'btn-secondary'));
     function filter() {
@@ -226,7 +223,7 @@
 
   function savedPage() {
     page('saved','Saved routines', '<h1>Your routines</h1>' + (saved.length ? saved.map(({plan:p,id})=>
-      '<div class="w-row">'+button('open:'+id, thumb(exercises.get(p.moves[0].id))+'<span>'+esc(p.name)+
+      '<div class="w-row">'+button('open:'+id, '<span>'+esc(p.name)+
         '<small>'+p.preferences.minutes+' min · '+p.moves.length+' exercises</small></span>', 'w-lift card')+
         button('remove:'+id,'Remove','w-link')+'</div>').join('') : muted('Save a workout to repeat it here.')) +
       button('planner','Plan a workout','btn-primary'));
@@ -236,25 +233,14 @@
   function guide(id) {
     const ex = exercises.get(id);
     speakingId = id;
-    const credit = (author, version, kind) =>
-      esc(author) + ' · <a href="https://creativecommons.org/licenses/by-sa/'+version+'/" target="_blank" rel="noopener">CC BY-SA '+version+'</a> · '+kind;
-    const source = (url, text) => '<a href="'+esc(url)+'" target="_blank" rel="noopener">'+text+'</a>';
-    const pictures = ex.pictures.map((src,n) => '<img alt="'+esc(ex.name)+' · '+(n+1)+'" src="'+src+'">').join('');
-    const credits = [];
-    if (ex.movie) credits.push(credit('Goulart','4.0', source(ex.sources.video,'Video')+' · trimmed, muted and resized, with stills where used'));
-    if (pictures) credits.push(credit(ex.artist,ex.artist === 'Everkinetic'?'3.0':'4.0',
-      ex.sources.images.map((u,i)=>source(u,'Illustration '+(i+1))).join(' · ')));
-    const media = (ex.movie ? '<video class="w-movie" muted playsinline loop controls preload="none" poster="'+ex.thumbnail+
-      '" src="'+ex.movie+'"></video>' : '') +
-      (pictures ? (ex.movie?'<details><summary>View illustrations</summary>':'')+
-        '<div class="w-pics">'+pictures+'</div>'+(ex.movie?'</details>':'') : '');
-    const viewer = ex.motion ? '<fit-motion data-slug="'+esc(ex.motion)+'" data-name="'+esc(ex.name)+'">'+
-      '<button type="button" hidden class="motion-toggle" aria-expanded="false">View in 3D</button>'+
-      '<p class="w-muted motion-message" role="status"></p><div class="motion-view" hidden></div>'+
-      '<div class="motion-fallback">'+media+'</div></fit-motion>' : media;
-    return viewer +
-      '<div class="card w-stack"><h3>Form cue</h3><p>'+esc(ex.cue)+'</p>'+$('#w-language').innerHTML+'</div>'+
-      (credits.length?'<details class="w-muted"><summary>Media credits · wger</summary>'+credits.join('<br>')+'</details>':'');
+    const viewer = ex.motion
+      ? '<fit-motion data-slug="'+esc(ex.motion)+'" data-name="'+esc(ex.name)+'">'+
+        '<p class="w-muted motion-message" role="status">Loading 3D movement…</p>'+
+        '<button type="button" hidden class="motion-retry">Retry 3D</button>'+
+        '<div class="motion-view" hidden></div></fit-motion>'
+      : '';
+    return viewer + '<div class="card w-stack"><h3>Form cue</h3><p>'+esc(ex.cue)+'</p>'+
+      $('#w-language').innerHTML+'</div>';
   }
 
   function openGuide(id, index) {
@@ -440,7 +426,7 @@
         displayExclusions();break;
       case 'detail': openGuide(plan.moves[id].id,id);break;
       case 'browse': openGuide(id);break;
-      case 'swap': panel.querySelector('video')?.pause();stopAudio();library('replace',id);break;
+      case 'swap': stopAudio();library('replace',id);break;
       case 'replace': plan.moves[Number(second)].id=id;savedId=null;review();break;
       case 'speak': speak();break;
       case 'start': start();break;

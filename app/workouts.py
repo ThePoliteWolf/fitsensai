@@ -4,7 +4,7 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.exercises import EXERCISES, GROUPS
+from app.exercises import EXERCISES, GROUPS, MOTIONS
 from app.parser import AskLLM, ParseError
 
 LEVELS = ("Beginner", "Intermediate", "Advanced")
@@ -142,7 +142,7 @@ For requests outside these choices return {{}}. For exclusions return the exerci
         instructions += """Return {"minutes":30,"moves":[{"id":73,"sets":3,"reps":10}]}.
 Use null for unknown minutes. Only include exercises actually mentioned.
 Use null for any missing sets or reps. Do not invent an exercise."""
-    choices = {i: ex.name for i, ex in EXERCISES.items()}
+    choices = {i: ex.name for i, ex in EXERCISES.items() if description.mode == "log" or i in MOTIONS}
     raw = ask(instructions + "\nExercise IDs: " + json.dumps(choices), description.text)
     try:
         if description.mode == "plan":
@@ -158,9 +158,10 @@ Use null for any missing sets or reps. Do not invent an exercise."""
 
 def generate(req: PlanRequest, ask: AskLLM) -> Routine:
     pref = req.preferences
-    ids = pref.candidates()
+    # Keep older routines valid, but only recommend moves with an interactive guide.
+    ids = [i for i in pref.candidates() if i in MOTIONS]
     if set(pref.groups) != {EXERCISES[i].group for i in ids}:
-        raise ParseError("No compatible exercise for one of these groups. Change equipment, exclusions or focus.")
+        raise ParseError("No 3D exercise matches one of these groups. Change equipment, exclusions or focus.")
     prompt = """Arrange a conservative strength session using only the supplied exercise IDs.
 Return only JSON in the form {"moves":[{"id":73,"sets":2,"reps":10,"rest":60}]}.
 Choose distinct movements. Include each requested muscle group. Order compound movements first.
@@ -172,6 +173,8 @@ For a variation, change exercises if possible, otherwise change order or sets. N
     raw = ask(prompt, json.dumps(payload))
     try:
         moves = Selection.model_validate_json(raw).moves
+        if any(move.id not in ids for move in moves):
+            raise ValueError("Exercise outside the supplied 3D options.")
         return Routine(name=" + ".join(pref.groups) + " day", moves=moves, preferences=pref)
     except ValueError as exc:
         raise ParseError("The suggested session didn’t fit your settings. Adjust them or try again.") from exc

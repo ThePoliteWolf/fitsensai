@@ -9,12 +9,11 @@
 
   class MotionGuide extends HTMLElement {
     connectedCallback() {
-      this.button = this.querySelector('.motion-toggle');
+      this.retry = this.querySelector('.motion-retry');
       this.message = this.querySelector('.motion-message');
-      this.fallback = this.querySelector('.motion-fallback');
       this.view = this.querySelector('.motion-view');
-      this.button.hidden = false;
-      this.button.onclick = () => this.active ? this.close() : this.open();
+      this.retry.onclick = () => this.open();
+      this.open();
     }
 
     disconnectedCallback() {
@@ -29,10 +28,9 @@
       this.player = null;
       this.view.replaceChildren();
       this.view.hidden = true;
-      this.fallback.hidden = false;
       this.message.textContent = message;
-      this.button.textContent = message ? 'Retry 3D' : 'View in 3D';
-      this.button.setAttribute('aria-expanded', 'false');
+      this.retry.hidden = !message;
+      this.removeAttribute('aria-busy');
     }
 
     async open() {
@@ -43,9 +41,7 @@
       const fail = () => {
         if (this.active === request) this.close('3D unavailable. You can still use the guide below.');
       };
-      this.button.textContent = 'Cancel 3D';
-      this.button.setAttribute('aria-expanded', 'true');
-      this.fallback.querySelector('video')?.pause();
+      this.setAttribute('aria-busy', 'true');
       this.message.textContent = 'Loading 3D movement…';
       this.timeout = setTimeout(fail, 30000);
       try {
@@ -74,9 +70,8 @@
         await player.load(slug, body, muscles.map(m => m.share));
         if (this.active !== request) return;
         clearTimeout(this.timeout);
-        this.fallback.hidden = true;
+        this.removeAttribute('aria-busy');
         this.view.hidden = false;
-        this.button.textContent = 'Close 3D';
         this.message.textContent = '';
 
         const play = find('play');

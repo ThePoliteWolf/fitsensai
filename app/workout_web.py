@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app import activities, speech, workouts
 from app.config import Settings
 from app.deps import current_user, get_ai_limiter, get_db, get_settings
-from app.exercises import EXERCISES, GROUPS, MEDIA, MOTIONS
+from app.exercises import EXERCISES, GROUPS, MOTIONS
 from app.languages import BY_SARVAM_CODE, SPOKEN
 from app.llm import make_sarvam_asker
 from app.models import Activity, User, WorkoutLog, WorkoutRoutine
@@ -26,14 +26,7 @@ PRIVATE = {"Cache-Control": "no-store"}
 
 def catalog():
     for exercise in EXERCISES.values():
-        i = exercise.id
-        media = MEDIA.get(str(i), {})
-        images = [f"/static/exercises/{i}-{n}.{'jpg' if i == 1091 else 'png'}"
-                  for n, _ in enumerate(media.get("images", []))]
-        video = f"/static/exercises/{i}.mp4" if media.get("video") else None
-        yield dict(asdict(exercise), pictures=images, movie=video, sources=media, motion=MOTIONS.get(str(i)),
-                   thumbnail=images[0] if images else (f"/static/exercises/{i}.jpg" if video else None),
-                   artist={957: "utkb", 1091: "clafal"}.get(i, "Everkinetic"))
+        yield dict(asdict(exercise), motion=MOTIONS.get(exercise.id))
 
 
 def routines(session: Session, owner: str):
@@ -88,7 +81,8 @@ def plan(body: workouts.PlanRequest, user: User = Depends(current_user), session
          settings: Settings = Depends(get_settings), limiter: RateLimiter = Depends(get_ai_limiter)):
     if not body.previous:
         for routine in routines(session, user.owner):
-            if routine.plan["preferences"] == body.preferences.model_dump():
+            if (routine.plan["preferences"] == body.preferences.model_dump()
+                    and all(move["id"] in MOTIONS for move in routine.plan["moves"])):
                 return {"id": routine.id, "plan": workouts.Routine.model_validate(routine.plan)}
     charge(limiter, user, "workout")
     try:
