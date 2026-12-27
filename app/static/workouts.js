@@ -157,10 +157,12 @@
     } catch (e) { notice(e.message, true); }
   });
 
+  function setInfo({sets, reps}) {
+    return sets + (sets === 1 ? ' set' : ' sets') + ' × ' + reps + (reps === 1 ? ' rep' : ' reps');
+  }
   function row(id, action, info) {
     const ex = exercises.get(id);
-    const badge = ex.motion ? '<span class="w-3d">3D</span>' : '';
-    return button(action, badge + '<span>' + esc(ex.name) + '<small>' +
+    return button(action, '<span>' + esc(ex.name) + '<small>' +
       esc(info || ex.group + ' · ' + ex.equipment) + '</small></span><b>›</b>', 'w-lift card');
   }
 
@@ -214,7 +216,7 @@
         <p>${p.minutes} min target &nbsp; · &nbsp; ${plan.moves.length} exercises &nbsp; · &nbsp; ${totalSets(plan.moves)} sets</p>
       </section>
       <div class="w-row"><h2>Exercises</h2>${button('vary','↻ New variation')}</div>
-      ${plan.moves.map((m,i)=> row(m.id, 'detail:'+i, m.sets+' sets × '+m.reps+' reps  ·  '+m.rest+'s rest')).join('')}
+      ${plan.moves.map((m,i)=> row(m.id, 'detail:'+i, setInfo(m)+' · '+m.rest+'s rest')).join('')}
       ${muted(esc(p.equipment)+' · Tap an exercise for the form guide or to swap it.')}
       ${actions('<div class="w-row">'+button(savedId?'saved':'save',savedId?'Saved':'Save','btn-secondary')+
         button('start','Start workout','btn-primary')+'</div>'+button('post','Log completed workout','w-secondary'))}
@@ -356,7 +358,7 @@
       '<p class="w-center">'+esc(entry.name)+' · '+esc(entry.day)+'</p>'+
       stats([['Minutes',entry.minutes],['Exercises',entry.moves.length],['Sets',totalSets(entry.moves)]])+
       muted(entry.burned ? Math.round(entry.burned)+' kcal burned · '+(entry.calories?'Entered':'Estimated') : 'Calories not estimated')+
-      entry.moves.map(m=>row(m.id,'browse:'+m.id,m.sets+' sets × '+m.reps+' reps')).join('')+
+      entry.moves.map(m=>row(m.id,'browse:'+m.id,setInfo(m))).join('')+
       button('edit','Edit activity','btn-secondary')+'<a class="btn-primary" href="/?day='+entry.day+'#activity">View activity</a>');
   }
   async function saveLog() {

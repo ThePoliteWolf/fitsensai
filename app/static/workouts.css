@@ -61,7 +61,6 @@
 .w-lift>span{min-width:0;overflow-wrap:anywhere}
 .w-lift b{margin-left:auto;color:var(--w-link);font-size:22px}
 .w-lift small{display:block;margin-top:5px;font-size:12px;font-weight:500;color:var(--w-sub)}
-.w-lift .w-3d{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:13px;background:var(--w-tone);color:var(--w-link);font-size:14px;font-weight:800}
 #w-dialog{margin:auto;width:min(94vw,460px);max-height:87dvh;padding:16px 18px 22px;border-radius:23px;color:inherit;background:var(--w-base);overscroll-behavior:contain}
 #w-dialog::backdrop{background:#060721b3;backdrop-filter:blur(5px)}
 #w-panel{margin-top:14px}
