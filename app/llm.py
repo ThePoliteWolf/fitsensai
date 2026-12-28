@@ -115,6 +115,35 @@ SARVAM_ERRORS = {
 }
 
 
+def sarvam_chat(api_key: str, body: dict) -> str:
+    try:
+        # A timed-out request might still have used credits. Let the user decide when to retry.
+        response = httpx.post(
+            SARVAM_CHAT_URL,
+            headers={"api-subscription-key": api_key},
+            json=body,
+            timeout=TIMEOUT_SECONDS,
+        )
+    except httpx.TimeoutException as exc:
+        raise ParseError("Sarvam took too long to respond. Try again in a moment.") from exc
+    except httpx.RequestError as exc:
+        raise ParseError("Couldn't reach Sarvam. Check your connection and try again.") from exc
+
+    if response.status_code != 200:
+        raise ParseError(SARVAM_ERRORS.get(response.status_code, "Sarvam returned an error. Try again."))
+    try:
+        choice = response.json()["choices"][0]
+        finish_reason = choice["finish_reason"]
+        content = choice["message"]["content"]
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
+        raise ParseError("Sarvam sent back an unreadable reply. Try rephrasing.") from exc
+    if finish_reason == "length":
+        raise ParseError("Sarvam's reply was cut short. Try a shorter description.")
+    if not isinstance(content, str) or not content.strip():
+        raise ParseError("Sarvam sent back an empty reply. Try rephrasing.")
+    return content
+
+
 def make_sarvam_asker(settings: Settings) -> AskLLM:
     def ask(system_prompt: str, user_text: str) -> str:
         api_key = settings.sarvam_api_key.strip()
@@ -132,32 +161,7 @@ def make_sarvam_asker(settings: Settings) -> AskLLM:
             "temperature": 0.2,
             "max_tokens": 2048,
         }
-        try:
-            # A timed-out request might still have used credits. Let the user decide when to retry.
-            response = httpx.post(
-                SARVAM_CHAT_URL,
-                headers={"api-subscription-key": api_key},
-                json=body,
-                timeout=TIMEOUT_SECONDS,
-            )
-        except httpx.TimeoutException as exc:
-            raise ParseError("Sarvam took too long to respond. Try again in a moment.") from exc
-        except httpx.RequestError as exc:
-            raise ParseError("Couldn't reach Sarvam. Check your connection and try again.") from exc
-
-        if response.status_code != 200:
-            raise ParseError(SARVAM_ERRORS.get(response.status_code, "Sarvam returned an error. Try again."))
-        try:
-            choice = response.json()["choices"][0]
-            finish_reason = choice["finish_reason"]
-            content = choice["message"]["content"]
-        except (ValueError, KeyError, IndexError, TypeError) as exc:
-            raise ParseError("Sarvam sent back an unreadable reply. Try rephrasing.") from exc
-        if finish_reason == "length":
-            raise ParseError("Sarvam's reply was cut short. Try a shorter description.")
-        if not isinstance(content, str) or not content.strip():
-            raise ParseError("Sarvam sent back an empty reply. Try rephrasing.")
-        return content
+        return sarvam_chat(api_key, body)
 
     return ask
 

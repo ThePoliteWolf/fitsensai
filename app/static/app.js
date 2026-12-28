@@ -30,13 +30,29 @@ function clearDraft() {
 document.addEventListener('DOMContentLoaded', function () {
   const box = $('[data-draft]');
   if (!box) return;
+  const editor = $('#meal-editor');
+  const type = $('#type-meal');
+  function showEditor(open) {
+    editor.hidden = !open;
+    type.setAttribute('aria-expanded', String(open));
+    $('span', type).textContent = box.value ? 'Edit meal' : (open ? 'Hide text' : 'Type meal');
+  }
   if (!box.value) box.value = readDraft();
-  box.addEventListener('input', () => writeDraft(box.value));
+  showEditor(!!box.value);
+  type.addEventListener('click', () => {
+    // Never hide an existing draft. Recordings append to the visible description.
+    showEditor(editor.hidden || !!box.value);
+    if (!editor.hidden) box.focus();
+  });
+  box.addEventListener('input', () => {
+    writeDraft(box.value);
+    showEditor(true); // also covers a transcript or a food from Your usuals
+  });
 });
 
 // The server sends this event only after a meal was really saved.
 document.addEventListener('mealSaved', function (event) {
-  clearDraft();
+  if (!$('#review [name="scan"]')) clearDraft();
   window.location.href = event.detail.url;
 });
 
@@ -86,10 +102,16 @@ function scaleRow(input) {
   const previous = parseFloat(input.dataset.prev);
   const next = parseFloat(input.value);
   if (!(previous > 0) || !(next > 0)) return;
-  const ratio = next / previous;
   input.closest('[data-item]').querySelectorAll('[data-scale]').forEach(function (el) {
     const value = parseFloat(el.value);
-    if (!isNaN(value)) el.value = Math.round(value * ratio * 10) / 10;
+    if (isNaN(value)) return;
+    // Keep the unrounded rate as someone types (e.g. 100 g → 2 → 25 g).
+    if (input.form.elements.scan) {
+      if (!el.dataset.perUnit) el.dataset.perUnit = String(value / previous);
+      el.value = trim(Number(el.dataset.perUnit) * next, 3);
+    } else {
+      el.value = Math.round(value * (next / previous) * 10) / 10;
+    }
   });
   input.dataset.prev = next;
 }
@@ -103,7 +125,9 @@ function refreshReview(form) {
     const bind = (name, text) => { row.querySelector('[data-bind="' + name + '"]').textContent = text; };
 
     bind('name', field('name').value);
-    bind('amount', trim(number('quantity'), 2) + ' ' + field('unit').value + ' \u00b7 ' + trim(number('grams'), 0) + ' g');
+    const unit = field('unit').value;
+    const mass = number('grams') && unit !== 'g' ? ' · ' + trim(number('grams'), 0) + ' g' : '';
+    bind('amount', trim(number('quantity'), 2) + ' ' + unit + mass);
     bind('calories', Math.round(number('calories')).toLocaleString());
     ['protein_g', 'carbs_g', 'fat_g'].forEach((name) => bind(name, trim(number(name), 0)));
     total += number('calories');
@@ -115,6 +139,7 @@ function refreshReview(form) {
 document.addEventListener('input', function (event) {
   const form = event.target.closest('[data-review]');
   if (!form) return;
+  if (event.target.matches('[data-scale]')) delete event.target.dataset.perUnit;
   if (event.target.matches('[data-qty]')) scaleRow(event.target);
   refreshReview(form);
 });
@@ -126,7 +151,9 @@ document.addEventListener('click', function (event) {
   const stepper = event.target.closest('[data-step]');
   if (stepper) {
     const input = $('[data-qty]', stepper.closest('[data-item]'));
-    const next = Math.max(0.5, (parseFloat(input.value) || 1) + Number(stepper.dataset.step) * 0.5);
+    const unit = $('[name="unit"]', stepper.closest('[data-item]')).value;
+    const step = $('[name="scan"]', form) && ['g', 'ml'].includes(unit) ? 10 : 0.5;
+    const next = Math.max(0.5, (parseFloat(input.value) || 1) + Number(stepper.dataset.step) * step);
     input.value = trim(next, 2);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
@@ -311,6 +338,53 @@ document.addEventListener('click', function (event) {
 $('#review')?.addEventListener('close', stopTalkBack);
 
 // --- 9. Voice input --------------------------------------------------------
+// Measure the meal recording locally. Keep the mic out of the speakers and
+// only arm the pause timer after sustained sound above the room noise.
+function watchMealPauses(context, stream, onSpeech, onPause) {
+  const analyser = context.createAnalyser();
+  analyser.fftSize = 2048;
+  if (!analyser.getFloatTimeDomainData) return;
+  const samples = new Float32Array(analyser.fftSize);
+  const source = context.createMediaStreamSource(stream);
+  source.connect(analyser);
+  let noiseFloor;
+  let speechLevel = 0;
+  let activeFrames = 0;
+  let heardSpeech = false;
+  let quietFrames = 0;
+  const frameMs = 50;
+  const pauseMs = 2000;
+
+  return setInterval(() => {
+    if (context.state !== 'running' || !stream.active) return;
+    analyser.getFloatTimeDomainData(samples);
+    let energy = 0;
+    for (const sample of samples) energy += sample * sample;
+    const level = Math.sqrt(energy / samples.length);
+    // Follow quieter background levels quickly. Don't raise the threshold
+    // during a sentence, or a soft ending could count as a pause.
+    if (noiseFloor === undefined) noiseFloor = Math.min(level, 0.004);
+    // A steady fan may stay above the absolute floor even between words.
+    // Compare against the recent voice level as well, smoothing short spikes.
+    const threshold = heardSpeech
+      ? Math.max(0.006, noiseFloor * 1.8, speechLevel * 0.12)
+      : Math.max(0.006, noiseFloor * 2.5);
+    if (level > threshold) {
+      quietFrames = 0;
+      speechLevel += (level - speechLevel) * 0.15;
+      if (!heardSpeech && ++activeFrames >= 3) {
+        heardSpeech = true;
+        onSpeech();
+      }
+    } else if (!heardSpeech) {
+      activeFrames = Math.max(0, activeFrames - 1);
+      noiseFloor += (level - noiseFloor) * (level < noiseFloor ? 0.3 : 0.05);
+    } else if (++quietFrames * frameMs >= pauseMs) {
+      onPause();
+    }
+  }, frameMs);
+}
+
 const workoutMic = document.querySelector('[data-workout-mic]');
 const recordButton = workoutMic || $('#record-meal');
 if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) {
@@ -328,12 +402,17 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
   let stream;
   let stopTimer;
   let clockTimer;
+  let pauseTimer;
+  let audioContext;
   let voiceBusy = false;
 
   const setVoiceBusy = (busy) => {
     voiceBusy = busy;
     if (workoutMic) document.dispatchEvent(new CustomEvent('workoutVoice', {detail: busy}));
     macroButton.disabled = busy;
+    if (!workoutMic) {
+      for (const button of mealField.querySelectorAll('[data-scan-mode]')) button.disabled = busy;
+    }
   };
 
   // Covers pressing Enter in the meal field as well as clicking the macro button.
@@ -354,9 +433,18 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
     recordLabel.textContent = recording ? stopLabel : (workoutMic ? 'Record request' : 'Record meal');
   };
 
+  const stopRecording = () => {
+    if (recorder?.state !== 'recording') return;
+    recordButton.disabled = true;
+    recorder.stop();
+  };
+
   const releaseMicrophone = () => {
     clearTimeout(stopTimer);
     clearInterval(clockTimer);
+    clearInterval(pauseTimer);
+    audioContext?.close().catch(() => {});
+    audioContext = undefined;
     if (stream) stream.getTracks().forEach((track) => track.stop());
     stream = undefined;
     recorder = undefined;
@@ -372,11 +460,20 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
   if (talkBackSwitch) talkBackSwitch.hidden = false; // replies only follow recordings, so the switch only matters here
   recordButton.addEventListener('click', async () => {
     if (recorder?.state === 'recording') {
-      recordButton.disabled = true;
-      recorder.stop();
+      stopRecording();
       return;
     }
-    if (!workoutMic) unlockTalkBack(); // must happen inside the tap, before any await
+    if (!workoutMic) {
+      // Mobile browsers need audio unlocked by the tap, before the permission prompt.
+      unlockTalkBack();
+      const AudioEngine = window.AudioContext || window.webkitAudioContext;
+      if (AudioEngine) {
+        try {
+          audioContext = new AudioEngine();
+          if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+        } catch { /* Manual stop still works without Web Audio. */ }
+      }
+    }
     setVoiceBusy(true);
     recordButton.disabled = true;
     recordStatus.textContent = 'Waiting for microphone access…';
@@ -440,6 +537,19 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
       recordButton.disabled = false;
       showRecordingControls(true);
       recordStatus.textContent = 'Listening…';
+      if (!workoutMic) {
+        recordStatus.textContent = 'Listening… Tap Stop & review when you’re done.';
+        if (audioContext) {
+          try {
+            pauseTimer = watchMealPauses(audioContext, stream, () => {
+              recordStatus.textContent = 'Listening… Pause for 2 seconds to review.';
+            }, stopRecording);
+            if (pauseTimer && audioContext.state === 'running') {
+              recordStatus.textContent = 'Listening… Start speaking when you’re ready.';
+            }
+          } catch { /* Analyser unavailable. Keep the manual stop hint. */ }
+        }
+      }
       const startedAt = performance.now();
       const updateClock = () => {
         const elapsed = Math.min(maxRecordingSeconds, Math.floor((performance.now() - startedAt) / 1000));
@@ -447,12 +557,7 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
       };
       updateClock();
       clockTimer = setInterval(updateClock, 250);
-      stopTimer = setTimeout(() => {
-        if (recorder?.state === 'recording') {
-          recordButton.disabled = true;
-          recorder.stop();
-        }
-      }, maxRecordingSeconds * 1000);
+      stopTimer = setTimeout(stopRecording, maxRecordingSeconds * 1000);
     } catch (error) {
       releaseMicrophone();
       finishVoiceInput();

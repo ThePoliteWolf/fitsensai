@@ -10,9 +10,20 @@ FitSensAI helps you track meals, activity and progress toward your nutrition goa
 
 For example, enter **“2 roti, 1 katori dal tadka and a glass of lassi.”** FitSensAI estimates calories, protein, carbs and fat for each item. Adjust the portions or numbers, then choose **Add to log** to update your daily totals. Select **Remember my numbers** to reuse your estimate the next time you log that food.
 
-With Sarvam configured, use **Record meal** to dictate a meal. **Stop & review** opens the macro estimates and the Saaras transcript. Choose **Edit description** to correct the text and get new estimates, or **Add to log** to save. Your browser needs microphone access on HTTPS or localhost.
+With Sarvam configured, tap **Record meal**, describe your food, then pause for about two seconds. Supported browsers detect the pause locally and send the recording for transcription. You can also tap **Stop & review** at any time, especially in noisy places. Recordings are limited to 30 seconds and require microphone access on HTTPS or localhost.
 
-FitSensAI then **answers out loud in the language you spoke**: what it heard, roughly how many calories that is, and how much of today's target is left. Choose **Hear it** to replay the answer. If you'd rather read, turn off **Reply out loud** next to the Record button.
+Review the Saaras transcript and macro estimates. Choose **Edit description** to correct the text and get new estimates, or **Add to log** to save.
+
+FitSensAI answers out loud in the language you spoke. Choose **Hear it** to replay the answer. To turn off spoken replies, open **Voice & languages** and uncheck **Reply out loud**.
+
+## Scan a meal or nutrition label
+
+On **Today**, tap **Scan meal** or **Scan label** under **What did you eat?** Take or choose a photo and tap **Review macros**. Edit the portions and values, then tap **Add to log**.
+
+- **Scan meal** uses Gemma 4 through Sarvam Token Factory to identify visible foods and estimate portions. Sarvam 105B estimates macros, with your saved values applied to matching foods.
+- **Scan label** uses Sarvam Document AI Extract to read calories, protein, carbohydrates and fat from a single column. Check the serving basis and enter the amount you ate. For example, if the label gives values per 100 g and you ate 35 g, change the quantity to 35.
+
+Both modes use `SARVAM_API_KEY`. The browser resizes the photo before sending it for analysis. FitSensAI stores the confirmed meal details and discards the image.
 
 ## What you can track
 
