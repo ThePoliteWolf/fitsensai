@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_ui.html" import icon, language_names, theme_toggle %}
-{% block extra_head %}<link rel="stylesheet" href="{{ asset('workouts.css') }}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset('workouts.css') }}">
+<script src="{{ asset('meal-scans.js') }}" defer></script>{% endblock %}
 {% block content %}
 <header class="flex items-center justify-between">
   <div>
@@ -56,58 +57,74 @@
 </section>
 {% endif %}
 
-<section class="card" aria-label="Log food">
-  <form id="composer" hx-post="/parse" hx-target="#review-body" hx-swap="innerHTML" hx-disabled-elt="find [data-send], find #record-meal" hx-sync="this:drop" class="group space-y-3">
+<section aria-label="Log food">
+  <form id="composer" hx-post="/parse" hx-target="#review-body" hx-swap="innerHTML"
+        hx-disabled-elt="find [data-send], find #record-meal, #composer [data-scan-mode]" hx-sync="this:drop" class="group">
     <input type="hidden" name="day" value="{{ day }}">
     <input type="hidden" name="reply_language" value="" data-reply-language>
-    <label for="text" class="block text-base font-semibold">What did you eat?</label>
-    <p id="text-languages" class="text-sm text-slate-600 dark:text-slate-300">
-      Type or say it in English or your own language: {{ language_names() }}.
-    </p>
-    <div id="meal-field" class="rounded-2xl border border-slate-200 bg-white shadow-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/30 data-[recording]:border-rose-400 dark:border-slate-600 dark:bg-slate-900 dark:data-[recording]:border-rose-500">
-      <textarea id="text" name="text" rows="2" maxlength="{{ meal_text_limit }}" required data-draft enterkeyhint="send"
-                aria-describedby="text-languages"
-                placeholder="e.g. 2 roti, dal tadka and a glass of chaas"
-                class="block w-full resize-none rounded-t-2xl bg-transparent px-3 py-2.5 text-base placeholder:text-slate-500 focus:outline-none dark:placeholder:text-slate-400"></textarea>
-      <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-2 pb-2">
-        <span id="record-timer" hidden aria-hidden="true" class="mr-auto pl-1 text-xs font-semibold tabular-nums text-rose-700 dark:text-rose-300">00:00 / 00:30</span>
-        {# Shown by app.js when voice works. Remembered per device; off means no spoken replies and no Sarvam calls. #}
-        <label hidden data-talk-back-switch class="inline-flex min-h-11 cursor-pointer items-center gap-2 px-1 text-sm font-medium text-slate-700 dark:text-slate-200">
-          <input type="checkbox" checked class="h-5 w-5 rounded accent-brand-600" data-talk-back-toggle>
-          Reply out loud
-        </label>
-        <button id="record-meal" type="button" disabled aria-describedby="record-status"
-                class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-50 px-3 text-sm font-semibold text-brand-800 transition hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-50 data-[recording]:bg-rose-50 data-[recording]:text-rose-800 dark:bg-brand-500/15 dark:text-brand-200 dark:hover:bg-brand-500/25 dark:data-[recording]:bg-rose-500/15 dark:data-[recording]:text-rose-200">
-          <span id="record-mic">{{ icon("mic", "h-4 w-4") }}</span>
-          <span id="record-stop" hidden aria-hidden="true" class="h-2.5 w-2.5 rounded-sm bg-current"></span>
+    <div id="meal-field" class="meal-banner">
+      <span>{{ "Today’s nutrition" if day == today else "Nutrition" }}</span>
+      <h2>What did you eat?</h2>
+      <div class="meal-actions">
+        <button id="record-meal" type="button" disabled aria-describedby="record-status">
+          <span id="record-mic">{{ icon("mic") }}</span>
+          <span id="record-stop" hidden aria-hidden="true"></span>
           <span id="record-label">Record meal</span>
         </button>
+        <span id="record-timer" hidden aria-hidden="true">00:00 / 00:30</span>
+        <button id="type-meal" type="button" aria-controls="meal-editor" aria-expanded="false">
+          {{ icon("pencil") }} <span>Type meal</span>
+        </button>
+        <button type="button" data-scan-mode="meal" aria-haspopup="dialog" aria-controls="scan-sheet">
+          {{ icon("camera") }} Scan meal
+        </button>
+        <button type="button" data-scan-mode="label" aria-haspopup="dialog" aria-controls="scan-sheet">
+          {{ icon("nutrition") }} Scan label
+        </button>
       </div>
-    </div>
-    <p id="record-status" role="status" class="text-sm text-slate-600 empty:sr-only dark:text-slate-300"></p>
-
-    {% if usuals %}
-      <div>
-        <p class="mb-1.5 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Your usuals</p>
-        <ul class="flex flex-wrap gap-2">
+      <p id="record-status" role="status"></p>
+      <div class="meal-tools">
+        {% if usuals %}
+          <button type="button" data-info-toggle aria-controls="meal-usuals" aria-expanded="false">
+            Your usuals {{ icon("chevron", "h-4 w-4") }}
+          </button>
+        {% endif %}
+        <button type="button" data-info-toggle aria-controls="meal-voice" aria-expanded="false">
+          {{ icon("speaker", "h-4 w-4") }} Voice &amp; languages {{ icon("chevron", "h-4 w-4") }}
+        </button>
+      </div>
+      <div id="meal-voice" hidden>
+        <label hidden data-talk-back-switch class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked class="h-5 w-5 rounded accent-emerald-600" data-talk-back-toggle>
+          Reply out loud
+        </label>
+        <p id="text-languages">Type or speak in English, {{ language_names() }}.</p>
+      </div>
+      {% if usuals %}
+        <ul id="meal-usuals" class="flex flex-wrap gap-2" hidden>
           {% for food in usuals %}
-            <li><button type="button" class="chip" data-chip
+            <li><button type="button" data-chip
                         data-text="{{ '100 g' if food.unit == 'g' else '1 ' ~ food.unit }} {{ food.name }}">+ {{ food.name }}</button></li>
           {% endfor %}
         </ul>
-      </div>
-    {% endif %}
-
-    <button type="submit" data-send class="btn-primary">
-      <span class="inline-flex items-center gap-2 group-[.htmx-request]:hidden">{{ icon("sparkle") }} Work out the macros</span>
-      <span class="hidden items-center gap-2 group-[.htmx-request]:inline-flex" role="status">
-        <svg class="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".25"/>
-          <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-        </svg>
-        Working it out&hellip;
-      </span>
-    </button>
+      {% endif %}
+    </div>
+    <div id="meal-editor" class="card space-y-3" hidden>
+      <label for="text" class="block font-semibold">Meal description</label>
+      <textarea id="text" name="text" rows="2" maxlength="{{ meal_text_limit }}" required data-draft enterkeyhint="send"
+                aria-describedby="text-languages" placeholder="e.g. 2 roti, dal tadka and a glass of chaas"
+                class="field block"></textarea>
+      <button type="submit" data-send class="btn-primary">
+        <span class="inline-flex items-center gap-2 group-[.htmx-request]:hidden">{{ icon("sparkle") }} Review macros</span>
+        <span class="hidden items-center gap-2 group-[.htmx-request]:inline-flex" role="status">
+          <svg class="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".25"/>
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          Working it out&hellip;
+        </span>
+      </button>
+    </div>
     <div id="parse-error" aria-live="polite"></div>
   </form>
 </section>
@@ -145,10 +162,29 @@
 {% include "_activity.html" %}
 {% include "_workout_nav.html" %}
 
+<dialog id="scan-sheet" aria-labelledby="scan-title"
+        class="w-full max-w-lg rounded-t-3xl bg-white p-5 text-slate-900 shadow-2xl backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm sm:rounded-3xl dark:bg-slate-900 dark:text-slate-100">
+  <div class="flex items-center justify-between gap-3">
+    <h2 id="scan-title" class="text-xl font-bold tracking-tight">Scan food</h2>
+    <button type="button" class="btn-icon" id="close-scan" aria-label="Close scan">{{ icon("x") }}</button>
+  </div>
+  <p id="scan-hint" class="text-sm text-slate-600 dark:text-slate-300"></p>
+  <canvas id="scan-preview" hidden role="img" aria-label="Selected photo"></canvas>
+  <input hidden id="scan-camera" type="file" accept="image/*" capture="environment">
+  <input hidden id="scan-library" type="file" accept="image/*">
+  <div class="mt-3 grid grid-cols-2 gap-2">
+    <button type="button" id="take-photo" class="btn-secondary">{{ icon("camera") }} Take photo</button>
+    <button type="button" id="pick-photo" class="btn-secondary">Choose photo</button>
+  </div>
+  <p id="scan-error" role="alert" class="mt-2 text-sm text-rose-700 empty:hidden dark:text-rose-300"></p>
+  <p id="scan-status" role="status" class="mt-2 text-sm text-slate-600 dark:text-slate-300"></p>
+  <button type="button" id="send-scan" class="btn-primary mt-3" hidden>Review macros</button>
+</dialog>
+
 {# The review sheet: opened by app.js when /parse returns results. #}
 <dialog id="review" aria-labelledby="review-title"
-        class="mb-0 mt-auto w-full max-w-lg overflow-hidden rounded-t-3xl bg-white p-0 text-slate-900 shadow-2xl
-               backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm sm:my-auto sm:rounded-3xl dark:bg-slate-900 dark:text-slate-100">
+        class="w-full max-w-lg overflow-hidden rounded-t-3xl bg-white p-0 text-slate-900 shadow-2xl
+               backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm sm:rounded-3xl dark:bg-slate-900 dark:text-slate-100">
   <div id="review-body"></div>
 </dialog>
 {% endblock %}

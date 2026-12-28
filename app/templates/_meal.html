@@ -32,7 +32,7 @@
         <li class="py-2.5">
           <div class="flex items-baseline justify-between gap-3">
             <p class="font-medium">{{ item.name }}
-              <span class="text-sm font-normal text-slate-500 dark:text-slate-400">{{ item.quantity | num(2) }} {{ item.unit }} &middot; {{ item.grams | num(0) }} g</span>
+              <span class="text-sm font-normal text-slate-500 dark:text-slate-400">{{ item.quantity | num(2) }} {{ item.unit }}{% if item.grams and item.unit != "g" %} &middot; {{ item.grams | num(0) }} g{% endif %}</span>
             </p>
             <p class="shrink-0 font-semibold tabular-nums">{{ item.calories | kcal }} <span class="text-xs font-medium text-slate-500 dark:text-slate-400">kcal</span></p>
           </div>

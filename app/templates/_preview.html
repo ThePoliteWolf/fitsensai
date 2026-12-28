@@ -2,12 +2,13 @@
 {% from "_ui.html" import icon, segmented %}
 <form hx-post="/meals" hx-target="#save-error" hx-swap="innerHTML" data-review class="flex max-h-[90vh] flex-col">
   <input type="hidden" name="day" value="{{ day }}">
+  {% if scan %}<input type="hidden" name="scan" value="{{ scan }}">{% endif %}
   <input type="hidden" name="raw_text" value="{{ raw_text }}">
 
   <div class="flex items-start justify-between gap-3 px-5 pb-3 pt-5">
     <div>
       <h2 id="review-title" class="text-xl font-bold tracking-tight">Does this look right?</h2>
-      <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Review the macro estimates and adjust portions or nutrition values before saving.</p>
+      <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{% if scan == "label" %}Check the printed values and set how much you ate before saving.{% elif scan %}Check the foods and estimated portions from your photo.{% else %}Review the macro estimates and adjust portions or nutrition values before saving.{% endif %}</p>
     </div>
     <button type="button" data-close class="btn-icon -mr-2 -mt-1" aria-label="Close">{{ icon("x") }}</button>
   </div>
@@ -23,6 +24,7 @@
   {% endif %}
 
   <div class="space-y-3 overflow-y-auto px-5 pb-4">
+    {% if not scan %}
     <div class="rounded-xl border border-slate-200 px-3 pb-3 dark:border-slate-700">
       <div class="flex flex-wrap items-center justify-between gap-x-2">
         <p class="pt-2 text-sm font-semibold">Meal description</p>
@@ -31,6 +33,7 @@
       </div>
       <p class="whitespace-pre-wrap break-words text-sm text-slate-600 dark:text-slate-300" data-reviewed-description>{{ raw_text }}</p>
     </div>
+    {% endif %}
     <fieldset class="space-y-1.5">
       <legend class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Which meal?</legend>
       {{ segmented("slot", MEAL_SLOTS.items() | list, slot) }}
@@ -42,7 +45,7 @@
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <p class="font-semibold leading-tight" data-bind="name">{{ item.name }}</p>
-            <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400" data-bind="amount">{{ item.quantity | num(2) }} {{ item.unit }} &middot; {{ item.grams | num(0) }} g</p>
+            <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400" data-bind="amount">{{ item.quantity | num(2) }} {{ item.unit }}{% if item.grams and item.unit != "g" %} &middot; {{ item.grams | num(0) }} g{% endif %}</p>
           </div>
           <p class="shrink-0 text-right"><span class="text-2xl font-bold tabular-nums" data-bind="calories">{{ item.calories | kcal }}</span><span class="ml-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">kcal</span></p>
         </div>
@@ -80,10 +83,10 @@
             <label class="col-span-2 text-xs font-medium text-slate-500">Grams
               <input name="grams" value="{{ item.grams | num(1) }}" type="number" step="any" min="0" required inputmode="decimal" data-scale class="field mt-1"></label>
             <label class="col-span-2 text-xs font-medium text-slate-500">Calories
-              <input name="calories" value="{{ item.calories | num(0) }}" type="number" step="any" min="0" required inputmode="decimal" data-scale class="field mt-1"></label>
+              <input name="calories" value="{{ item.calories | num(2 if scan else 0) }}" type="number" step="any" min="0" required inputmode="decimal" data-scale class="field mt-1"></label>
             {% for key, macro in MACROS.items() %}
               <label class="col-span-2 text-xs font-medium text-slate-500">{{ macro.label }} (g)
-                <input name="{{ key }}" value="{{ item[key] | num }}" type="number" step="any" min="0" required inputmode="decimal" data-scale class="field mt-1"></label>
+                <input name="{{ key }}" value="{{ item[key] | num(2 if scan else 1) }}" type="number" step="any" min="0" required inputmode="decimal" data-scale class="field mt-1"></label>
             {% endfor %}
             <label class="col-span-6 flex min-h-11 items-center gap-3 text-sm">
               <input type="hidden" name="remember" value="0">
