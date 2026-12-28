@@ -338,9 +338,9 @@ document.addEventListener('click', function (event) {
 $('#review')?.addEventListener('close', stopTalkBack);
 
 // --- 9. Voice input --------------------------------------------------------
-// Measure the meal recording locally. Keep the mic out of the speakers and
+// Measure the recording locally. Keep the mic out of the speakers and
 // only arm the pause timer after sustained sound above the room noise.
-function watchMealPauses(context, stream, onSpeech, onPause) {
+function watchSpeechPauses(context, stream, onSpeech, onPause) {
   const analyser = context.createAnalyser();
   analyser.fftSize = 2048;
   if (!analyser.getFloatTimeDomainData) return;
@@ -463,9 +463,11 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
       stopRecording();
       return;
     }
-    if (!workoutMic) {
-      // Mobile browsers need audio unlocked by the tap, before the permission prompt.
-      unlockTalkBack();
+    // The workout form is shared by Plan and Quick log. Only the latter waits for edits.
+    const autoSubmit = !workoutMic || workoutMic.form.dataset.mode === 'plan';
+    // Mobile browsers need audio unlocked by the tap, before the permission prompt.
+    if (!workoutMic) unlockTalkBack();
+    if (autoSubmit) {
       const AudioEngine = window.AudioContext || window.webkitAudioContext;
       if (AudioEngine) {
         try {
@@ -530,19 +532,21 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
         } finally {
           finishVoiceInput();
         }
-        if (!workoutMic || workoutMic.form.dataset.mode === 'plan') textField.form.requestSubmit(macroButton);
+        if (autoSubmit) textField.form.requestSubmit(macroButton);
         else textField.focus();
       }, { once: true });
       recorder.start();
       recordButton.disabled = false;
       showRecordingControls(true);
       recordStatus.textContent = 'Listening…';
-      if (!workoutMic) {
-        recordStatus.textContent = 'Listening… Tap Stop & review when you’re done.';
+      if (autoSubmit) {
+        recordStatus.textContent = `Listening… Tap ${recordLabel.textContent} when you’re done.`;
         if (audioContext) {
           try {
-            pauseTimer = watchMealPauses(audioContext, stream, () => {
-              recordStatus.textContent = 'Listening… Pause for 2 seconds to review.';
+            pauseTimer = watchSpeechPauses(audioContext, stream, () => {
+              recordStatus.textContent = workoutMic
+                ? 'Listening… Pause for 2 seconds to create your workout.'
+                : 'Listening… Pause for 2 seconds to review.';
             }, stopRecording);
             if (pauseTimer && audioContext.state === 'running') {
               recordStatus.textContent = 'Listening… Start speaking when you’re ready.';
