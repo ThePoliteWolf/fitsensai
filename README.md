@@ -39,7 +39,7 @@ Each account has its own log, goals and saved foods. In **Account**, you can cha
 
 Open **Workout** and tap a muscle group. Pick your time and experience level, then tap **Show exercises**. The planner remembers these choices in the current browser tab. Open **Full gym · Change** to adjust equipment or exclude a movement.
 
-For a voice plan, tap **Record request** and say something like “Aaj chest aur triceps, full gym, 30 minutes.” Tap **Stop & create workout**. Saaras transcribes the request and Sarvam 105B builds the plan. Choose **Edit request** on the result to correct the transcript and try again. **Type instead** accepts the same descriptions.
+For a voice plan, tap **Record request** and say something like “Aaj chest aur triceps, full gym, 30 minutes.” Pause for two seconds or tap **Stop & create workout**. Supported browsers detect the pause on your device. Saaras transcribes the request and Sarvam 105B builds the plan. Choose **Edit request** on the result to correct the transcript and try again. **Type instead** accepts the same descriptions.
 
 **Stretch before this workout** opens one or two dynamic warm-ups matched to your session. Tap a warm-up for its 3D guide and spoken instructions.
 
