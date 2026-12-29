@@ -11,8 +11,9 @@ from starlette.datastructures import UploadFile
 from app import activities, carryover, meal_scans, meal_slots, reactions, services, talk_back
 from app.config import Settings
 from app.deps import current_user, get_ai_limiter, get_ask_llm, get_db, get_settings, get_talk_back
+from app.exercises import MOTIONS
 from app.forms import items_from_form, stats_from_form, targets_from_form
-from app.languages import BY_SARVAM_CODE
+from app.languages import BY_SARVAM_CODE, SAMPLE_MEALS
 from app.llm import TranscriptionError, make_sarvam_asker, transcribe_with_sarvam
 from app.models import Goal, User
 from app.parser import MEAL_TEXT_LIMIT, MEAL_TEXT_TOO_LONG, AskLLM, ParsedItem, ParseError, parse_meal
@@ -20,6 +21,7 @@ from app.ratelimit import RateLimiter
 from app.targets import calculate_targets
 from app.templating import templates
 
+home_router = APIRouter()
 router = APIRouter(dependencies=[Depends(current_user)])
 USUAL_CHIPS = 6
 RECORDING_SIZE_LIMIT = 8 * 1024 * 1024
@@ -64,15 +66,26 @@ def _calories_left_after(session: Session, owner: str, today: date, items: list[
     return goal.calories - _carry(session, owner, goal, today, today) - eaten - sum(item.calories for item in items)
 
 
-@router.get("/", response_class=HTMLResponse)
+@home_router.get("/", response_class=HTMLResponse)
 def home(
     request: Request,
     day: date | None = None,
     saved: str = "",
-    user: User = Depends(current_user),
     session: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
+    # Only the public tour can skip authentication. Even stale sessions and dashboard
+    # deep links must pass the same expiry and access checks as other private routes.
+    headers = {"Cache-Control": "private, no-store", "Vary": "Cookie"}
+    dashboard_request = day is not None or saved or request.headers.get("HX-Request")
+    if "user_id" not in request.session and not dashboard_request:
+        return templates.TemplateResponse(request, "landing.html", {
+            "guest_hours": settings.guest_hours if settings.guests_enabled else None,
+            "sample_meals": SAMPLE_MEALS,
+            "motions": MOTIONS,
+        }, headers=headers)
+
+    user = current_user(request, session, settings)
     today = settings.today()
     day = min(day or today, today)  # no logging into the future
     owner = user.owner
@@ -102,7 +115,7 @@ def home(
         "activity": activities.day_summary(session, owner, day),
         "tz": settings.timezone,
     }
-    return templates.TemplateResponse(request, "home.html", context)
+    return templates.TemplateResponse(request, "home.html", context, headers=headers)
 
 
 @router.post("/transcribe", response_class=JSONResponse)

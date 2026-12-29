@@ -96,7 +96,7 @@ def test_deleting_my_account_leaves_everyone_else_untouched(browser_for):
 
     assert "rahuls meal" in home(rahul)
     assert 'value="1700"' in rahul.get("/goals").text
-    assert priya.get("/").status_code == 303  # Priya's session no longer works
+    assert priya.get(f"/?day={DAY}").status_code == 303  # Priya's session no longer works
 
 
 def test_two_people_can_remember_the_same_food_name_independently(browser_for):
@@ -110,7 +110,7 @@ def test_two_people_can_remember_the_same_food_name_independently(browser_for):
 
 def test_every_data_route_demands_a_login(client):
     for method, path in [
-        ("get", "/"), ("get", "/goals"), ("get", "/account"),
+        ("get", f"/?day={DAY}"), ("get", "/?saved=1"), ("get", "/goals"), ("get", "/account"),
         ("post", "/parse"), ("post", "/meals"), ("post", "/meals/1/delete"),
         ("post", "/goals/save"), ("post", "/goals/calculate"), ("post", "/account/delete"),
         ("get", "/progress"), ("post", "/weight"), ("post", "/weight/1/delete"),

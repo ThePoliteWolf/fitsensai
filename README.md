@@ -10,7 +10,9 @@ FitSensAI helps you log Indian meals, plan workouts and track progress toward yo
 
 ## Try FitSensAI as a guest
 
-Open the [live app](https://fitsensai.onrender.com/) and choose **Try it as a guest**. The guest session is temporary. Sign in with Google if you want to keep a history.
+Visit the [public tour](https://fitsensai.onrender.com/) to adjust a sample meal, rotate three exercise guides and explore example meals in 11 languages. These demos run in the browser without a microphone, an account or AI calls. Signed-in visitors go straight to their dashboard.
+
+Choose **Open FitSensAI** or go to [sign in](https://fitsensai.onrender.com/login) and choose **Try it as a guest**. The guest session is temporary. Sign in with Google if you want to keep a history.
 
 1. **Describe lunch.** On **Today**, tap **Record meal** and say “Maine lunch mein do roti, ek katori dal aur ek glass chaas liya.” Pause for two seconds. To skip the microphone, choose **Type meal**, enter the same sentence and tap **Review macros**.
 2. **Check the portions.** Change the roti quantity from 2 to 1 and watch the calorie and macro estimates update. Use **Edit details** to correct individual values. Tap **Add to log** and check the daily totals on **Today**.

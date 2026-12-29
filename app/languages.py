@@ -30,3 +30,17 @@ INDIAN_LANGUAGES = (
 ENGLISH = Language("English", "English", "en", "en-IN")
 SPOKEN = (ENGLISH, *INDIAN_LANGUAGES)  # what Bulbul can answer in (see talk_back)
 BY_SARVAM_CODE = {language.sarvam: language for language in SPOKEN}
+
+# Shared between the public tour and the language check script.
+SAMPLE_MEALS = {
+    "Hindi": "दो रोटी, एक कटोरी दाल और एक गिलास छाछ",
+    "Bengali": "এক প্লেট ভাত, মাছের ঝোল আর একটা সেদ্ধ ডিম",
+    "Tamil": "மூன்று இட்லி, ஒரு கிண்ணம் சாம்பார் மற்றும் தேங்காய் சட்னி",
+    "Telugu": "రెండు దోశలు, అల్లం పచ్చడి మరియు ఒక కప్పు కాఫీ",
+    "Kannada": "ಒಂದು ಪ್ಲೇಟ್ ಬಿಸಿಬೇಳೆಬಾತ್ ಮತ್ತು ಒಂದು ಲೋಟ ಮಜ್ಜಿಗೆ",
+    "Malayalam": "രണ്ട് അപ്പവും ഒരു പാത്രം മുട്ടക്കറിയും",
+    "Marathi": "एक प्लेट पोहे आणि एक कप चहा",
+    "Gujarati": "બે થેપલા, એક વાટકી દહીં અને એક કપ ચા",
+    "Punjabi": "ਦੋ ਆਲੂ ਪਰਾਠੇ ਅਤੇ ਇੱਕ ਗਲਾਸ ਲੱਸੀ",
+    "Odia": "ଗୋଟିଏ ପ୍ଲେଟ ପଖାଳ ଭାତ ଓ ଆଳୁ ଭଜା",
+}

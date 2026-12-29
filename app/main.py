@@ -79,6 +79,7 @@ def create_app(
         app.include_router(auth.dev_router)
     app.include_router(account.router)
     app.include_router(coach_web.router)
+    app.include_router(web.home_router)
     app.include_router(web.router)
     app.include_router(progress_web.router)
     app.include_router(recap_web.router)
