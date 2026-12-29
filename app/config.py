@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     # Google sign-in (https://console.cloud.google.com/apis/credentials)
     google_client_id: str = ""
     google_client_secret: str = ""
+    # Opt-in for local previews without OAuth credentials. Sign-in stays on the hosted site.
+    preview_live_google: bool = False
     # Your site's public https address, e.g. https://my-app.onrender.com. Google redirects back here.
     public_url: str = ""
 

@@ -206,8 +206,27 @@ def test_a_cookie_for_a_deleted_user_does_not_work(web):
 # --- the dev login must never exist where it shouldn't ---
 
 def test_dev_login_exists_in_plain_local_mode(client):
-    assert "/dev/login" in client.get("/login").text
+    html = client.get("/login").text
+    assert "/dev/login" in html and "Local email sign-in" in html
+    assert "https://fitsensai.onrender.com/auth/google" not in html
     assert client.post("/dev/login", data={"email": "dev@example.com"}).status_code == 303
+
+
+def test_preview_can_link_to_hosted_google_without_moving_guest_sessions(client):
+    client.app.state.settings.preview_live_google = True
+    html = client.get("/").text
+    assert 'href="https://fitsensai.onrender.com/auth/google"' in html
+    assert "Sign in with Google" in html and "opens the live FitSensAI app" in html
+    assert 'action="/auth/guest"' in html
+    assert client.post("/auth/guest").headers["location"] == "/"
+
+
+def test_configured_google_uses_its_own_callback_even_with_preview_flag(web):
+    web.app.state.settings.preview_live_google = True
+    html = web.get("/").text
+    assert 'href="/auth/google"' in html
+    assert "https://fitsensai.onrender.com/auth/google" not in html
+    assert "/dev/login" not in html
 
 
 def test_dev_login_route_is_absent_once_google_is_configured(web):

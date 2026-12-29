@@ -24,6 +24,7 @@ def landing_page(request: Request, settings: Settings, error: str | None = None,
     context = {
         "motions": MOTIONS, "sample_meals": SAMPLE_MEALS,
         "error": error, "notice": notice, "google": settings.google_configured, "dev": settings.dev_login_enabled,
+        "live_sign_in": settings.dev_login_enabled and settings.preview_live_google,
         "guest_hours": settings.guest_hours if settings.guests_enabled else None,
     }
     return templates.TemplateResponse(

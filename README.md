@@ -137,7 +137,9 @@ In `.env`, set `SESSION_SECRET` to a random value and fill in `SARVAM_API_KEY`. 
 uv run uvicorn app.main:app_factory --factory --reload
 ```
 
-Open [the local app](http://127.0.0.1:8000). With the Google settings empty and secure cookies disabled, choose **Sign in** on the front page and enter a development email.
+Open [the local app](http://127.0.0.1:8000). With the Google settings empty and secure cookies disabled, choose **Local email sign-in** and enter a development email.
+
+For a local preview without OAuth credentials, set `PREVIEW_LIVE_GOOGLE=true` to show **Sign in with Google**. This opens the hosted FitSensAI app and signs you in there. Guest sessions and the local email sign-in in the footer stay on your machine. Configured Google credentials always take precedence.
 
 ## Set up Google sign-in
 

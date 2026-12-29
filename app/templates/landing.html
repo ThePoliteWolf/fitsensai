@@ -3,8 +3,9 @@
   <a href="#home" class="brand">{{ icon("pulse") }}<span>FitSens<b>AI</b></span></a>
 {%- endmacro %}
 {% macro sign_in() -%}
-  {% if google %}
-    <a class="btn google" href="/auth/google">
+  {% if google or live_sign_in %}
+    <a class="btn google" href="{{ 'https://fitsensai.onrender.com/auth/google' if live_sign_in else '/auth/google' }}"
+       {% if live_sign_in %}aria-describedby="live-sign-in-note"{% endif %}>
       <svg viewBox="0 0 48 48" aria-hidden="true">
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
         <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -14,7 +15,7 @@
       Sign in with Google
     </a>
   {% elif dev %}
-    <a class="btn primary" href="#sign-in">Sign in {{ icon("arrow") }}</a>
+    <a class="btn primary" href="#sign-in">Local email sign-in {{ icon("arrow") }}</a>
   {% endif %}
 {%- endmacro %}
 {% macro try_voice() -%}
@@ -86,6 +87,9 @@
                   <button class="btn guest" type="submit" aria-describedby="guest-note">{{ icon("user") }} Try as a guest</button>
                 </form>
                 <p class="sub" id="guest-note">Guest data is deleted after {{ guest_hours }} {{ "hour" if guest_hours == 1 else "hours" }}.</p>
+              {% endif %}
+              {% if live_sign_in %}
+                <p class="sub" id="live-sign-in-note">Google sign-in opens the live FitSensAI app.{% if guest_hours %} Guest mode stays in this preview.{% endif %}</p>
               {% endif %}
             </div>
           {% endif %}
@@ -243,6 +247,7 @@
     <div class="wrap spread">
       {{ brand() }}
       <span>Your Personal Health Companion.</span>
+      {% if live_sign_in %}<a href="#sign-in">Local email sign-in</a>{% endif %}
       <a href="{{ asset('exercises-3d/LICENSES.txt') }}">3D credits</a>
       <a href="#home">Back to top ↑</a>
     </div>
