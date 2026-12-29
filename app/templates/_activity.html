@@ -11,8 +11,9 @@
   {% for item in activity.items %}
     {% set type = ACTIVITY_TYPES[item.kind] %}
     <article class="card flex items-center justify-between gap-3 !p-4">
-      <div class="min-w-0">
-        <p class="font-medium leading-snug">{% if item.workout %}<a class="underline" href="/workouts?activity={{ item.id }}">{{ item.workout.name }}</a>{% else %}{{ type.label }}{% endif %}</p>
+      {{ icon("workout" if item.kind == "gym" else "pulse", "wide-only activity-icon") }}
+      <div class="min-w-0 grow">
+        <p class="font-medium leading-snug">{% if item.workout %}<a class="font-semibold hover:underline" href="/workouts?activity={{ item.id }}">{{ item.workout.name }}</a>{% else %}{{ type.label }}{% endif %}</p>
         <p class="text-sm text-slate-500 dark:text-slate-400">{{ item.minutes }} min{% if item.workout and item.workout.moves %} · {{ item.workout.moves | length }} exercises{% endif %}{% if item.workout and item.workout.cardio %} · {{ item.workout.cardio.effort }} cardio{% endif %}</p>
       </div>
       <div class="flex shrink-0 items-center gap-0.5">

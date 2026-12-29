@@ -5,13 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f3ff">{# theme.js keeps this in step with the light/dark choice #}
   <title>{% block title %}FitSensAI{% endblock %}</title>
-  {# Lets phones install the site as an app (Android: Install app, iPhone: Share > Add to Home Screen). #}
-  <link rel="manifest" href="/static/manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/icon-32.png">
-  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="FitSensAI">
+  {% include "_install.html" %}
   {# Must run before the page paints (no defer), or dark-mode people get a white flash. #}
   <script src="{{ asset('theme.js') }}"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,10 +20,15 @@
   <link rel="stylesheet" href="{{ asset('app.css') }}">
   <script src="{{ asset('app.js') }}" defer></script>
   {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{{ asset('responsive.css') }}">
 </head>
-<body class="min-h-screen bg-gradient-to-b from-brand-50 via-slate-50 to-slate-50 font-sans text-slate-900 antialiased
+<body data-page="{{ page }}" class="min-h-screen bg-gradient-to-b from-brand-50 via-slate-50 to-slate-50 font-sans text-slate-900 antialiased
              dark:from-brand-950 dark:via-slate-950 dark:to-slate-950 dark:text-slate-100">
-  <main class="mx-auto w-full max-w-lg space-y-5 px-4 pb-24 pt-6">
+  {% if page != 'login' %}
+    <a href="#main" class="skip-link">Skip to content</a>
+    {% include "_navigation.html" %}
+  {% endif %}
+  <main id="main" tabindex="-1" class="mx-auto w-full max-w-lg space-y-5 px-4 pb-24 pt-6">
     {% block content %}{% endblock %}
   </main>
 </body>

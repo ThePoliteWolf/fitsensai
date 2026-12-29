@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set page = "progress" %}
 {% from "_ui.html" import icon %}
 {% block title %}Progress · FitSensAI{% endblock %}
 {% block content %}
@@ -15,7 +16,9 @@
   {{ icon("back", "h-5 w-5 rotate-180 text-slate-400") }}
 </a>
 
-{% include "_verdict.html" %}
-{% if goal %}{% include "_calorie_chart.html" %}{% endif %}
+<div class="progress-charts space-y-5">
+  {% include "_verdict.html" %}
+  {% if goal %}{% include "_calorie_chart.html" %}{% endif %}
+</div>
 {% include "_weight.html" %}
 {% endblock %}

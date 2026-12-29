@@ -5,8 +5,11 @@ from tests.helpers import HTMX, item_form
 
 # --- login gate (the sign-in flow itself is covered in test_auth.py) ---
 
-def test_pages_require_login(client):
-    response = client.get("/")
+def test_tour_is_public_but_daily_logs_require_login(client):
+    tour = client.get("/")
+    assert tour.status_code == 200 and 'data-page="landing"' in tour.text
+    assert 'href="/login"' in tour.text and 'data-page="home"' not in tour.text
+    response = client.get("/?day=2026-01-05")
     assert response.status_code == 303
     assert response.headers["location"] == "/login"
 
@@ -18,7 +21,8 @@ def test_htmx_requests_get_a_full_page_redirect_header(client):
 
 
 def test_login_then_home_loads(logged_in):
-    assert logged_in.get("/").status_code == 200
+    response = logged_in.get("/")
+    assert response.status_code == 200 and 'data-page="home"' in response.text
 
 
 # --- meals ---

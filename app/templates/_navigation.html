@@ -1,0 +1,21 @@
+{% from "_ui.html" import icon %}
+{% set saved = page == 'workouts' and 'saved' in request.query_params %}
+<nav class="fit-nav" aria-label="Main navigation">
+  <a class="fit-brand wide-only" href="/" aria-label="FitSensAI home">
+    {{ icon("pulse", "brand-pulse") }}
+    <span>FitSens<b>AI</b></span>
+  </a>
+  <a href="/" title="Today" {% if page == 'home' %}aria-current="page"{% endif %}>{{ icon("dashboard") }}<span>Today</span></a>
+  <a href="/workouts" title="Workout" {% if page == 'workouts' and not saved %}aria-current="page"{% endif %}>
+    {{ icon("workout") }}<span>Workout</span></a>
+  <a href="/workouts?saved" title="Saved routines" {% if saved %}aria-current="page"{% endif %}>
+    {{ icon("saved") }}<span>Saved<span class="wide-only"> routines</span></span></a>
+  <a href="/progress" title="Progress" {% if page in ['progress','recap'] %}aria-current="page"{% endif %}>
+    {{ icon("chart") }}<span>Progress</span></a>
+  <a class="wide-only" href="/coach" title="Meal coach" {% if page == 'coach' %}aria-current="page"{% endif %}>
+    {{ icon("sparkle") }}<span>Meal coach</span></a>
+  <a class="wide-only" href="/goals" title="Daily goals" {% if page == 'goals' %}aria-current="page"{% endif %}>
+    {{ icon("target") }}<span>Daily goals</span></a>
+  <a class="wide-only fit-account" href="/account" title="Account" {% if page == 'account' %}aria-current="page"{% endif %}>
+    {{ icon("user") }}<span>Account</span></a>
+</nav>

@@ -113,4 +113,4 @@ def test_deleting_works_and_says_so_on_the_login_page(logged_in):
     response = logged_in.post("/account/delete", data={"confirm": "delete"})  # case-insensitive
     assert response.status_code == 303 and response.headers["location"] == "/login"
     assert "were deleted" in logged_in.get("/login").text
-    assert logged_in.get("/").status_code == 303
+    assert logged_in.get("/?day=2026-01-05").status_code == 303

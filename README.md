@@ -10,7 +10,9 @@ FitSensAI helps you log Indian meals, plan workouts and track progress toward yo
 
 ## Try FitSensAI as a guest
 
-Open the [live app](https://fitsensai.onrender.com/) and choose **Try it as a guest**. The guest session is temporary. Sign in with Google if you want to keep a history.
+Visit the [public tour](https://fitsensai.onrender.com/) to adjust a sample meal, rotate three exercise guides and explore example meals in 11 languages. These demos run in the browser without a microphone, an account or AI calls. Signed-in visitors go straight to their dashboard.
+
+Choose **Open FitSensAI** or go to [sign in](https://fitsensai.onrender.com/login) and choose **Try it as a guest**. The guest session is temporary. Sign in with Google if you want to keep a history.
 
 1. **Describe lunch.** On **Today**, tap **Record meal** and say “Maine lunch mein do roti, ek katori dal aur ek glass chaas liya.” Pause for two seconds. To skip the microphone, choose **Type meal**, enter the same sentence and tap **Review macros**.
 2. **Check the portions.** Change the roti quantity from 2 to 1 and watch the calorie and macro estimates update. Use **Edit details** to correct individual values. Tap **Add to log** and check the daily totals on **Today**.
@@ -67,7 +69,9 @@ Set `SARVAM_API_KEY` for voice, planning and spoken cues, even if meals use Gemi
 
 Open **Workout → Browse all** and search by exercise name, muscle or equipment. Tap a movement to open its 3D guide. Drag to rotate, pinch to zoom, slow down playback, switch body models or highlight a muscle. **Compare form** demonstrates common mistakes. Choose **Show correct form** to see the correction from the same angle. These are illustrative animations. The player does not record or assess your own movement.
 
-The browser loads only the selected movement and its required assets from FitSensAI. If playback fails, use **Retry 3D** or follow the form cue. Quick log, history and previously saved routines still support movements that have only written and spoken cues.
+On wide screens the exercise list stays beside the 3D guide. The first exercise opens automatically. Choose another exercise to switch the preview. On smaller screens, tap an exercise to open its guide in a dialog.
+
+The browser loads one movement at a time from FitSensAI. If playback fails, use **Retry 3D** or follow the form cue. Quick log, history and previously saved routines still support movements that have only written and spoken cues.
 
 <details>
 <summary>3D asset credits and rebuild instructions for contributors</summary>

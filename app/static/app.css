@@ -49,29 +49,51 @@ summary::-webkit-details-marker { display: none; }
   *, ::before, ::after { animation: none !important; transition: none !important; }
 }
 
-/* Meal entry on Today */
+/* Today's training and nutrition cards */
+.daily-actions .workout-banner {
+  min-height: 190px;
+  background:
+    linear-gradient(90deg, #231545 12%, #291750ed 38%, #36226452 62%, transparent),
+    linear-gradient(0deg, #190b39 23%, transparent 65%),
+    #110c1b url("training.webp") right top / contain no-repeat;
+}
+.daily-actions .workout-banner::before { display: none; }
+.daily-actions .workout-banner > span { color: #d2bcff; }
+.daily-actions .workout-banner > div a + a { background: #251c38be; backdrop-filter: blur(12px); }
 .meal-banner {
-  background: url("meal-bowl.svg") right 8px top 1px / min(34%, 128px) auto no-repeat,
-              radial-gradient(ellipse at 90% 8%, #208e7b, transparent 54%),
-              linear-gradient(120deg, #082f38, #075b51);
+  background:
+    linear-gradient(90deg, #062e32 0%, #09383bf8 30%, #073837a8 49%, #09342e0a 90%),
+    linear-gradient(0deg, #043d37 1%, #063b36ca 36%, transparent 78%),
+    #062e32 url("nutrition.webp") right 49% / cover no-repeat;
   padding: 22px 19px 5px;
   border-radius: 24px;
   color: white;
 }
-.meal-banner > span {
-  color: #a2f3db;
-  font-size: 11px;
+.meal-banner > span { color: #8ef0d4; }
+.meal-banner > span, .daily-actions .workout-banner > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 10px;
+  line-height: 18px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .12em;
 }
-.meal-banner h2 {
-  width: 68%;
+.meal-banner > span::before, .daily-actions .workout-banner > span::before {
+  content: "";
+  width: 13px;
+  height: 11px;
+  background: repeating-linear-gradient(to right, currentColor 0 3px, transparent 3px 5px);
+  transform: skewX(-22deg);
+}
+.meal-banner h2, .daily-actions .workout-banner h2 {
+  width: 59%;
   font-weight: 800;
   font-size: 26px;
-  line-height: 1.15;
+  line-height: 1.06;
   letter-spacing: -.045em;
-  margin: 9px 0 18px;
+  margin: 12px 0 22px;
   text-wrap: balance;
 }
 .meal-actions {
@@ -92,9 +114,10 @@ summary::-webkit-details-marker { display: none; }
   line-height: 1.3;
 }
 .meal-banner svg { flex: none; }
-.meal-actions button, #meal-usuals button {
-  background: #001e254d;
-  box-shadow: inset 0 0 0 1px #cefff545;
+.meal-actions button:not(#record-meal), #meal-usuals button {
+  background: #072727b3;
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px #c2f8f75c;
 }
 #record-meal { color: #073e36; background: #d5fdef; }
 #record-meal[data-recording] { color: white; background: #ac123d; }

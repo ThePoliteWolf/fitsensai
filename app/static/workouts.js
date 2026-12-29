@@ -11,6 +11,7 @@
   const content = $('#w-content');
   const dialog = $('#w-dialog');
   const panel = $('#w-panel');
+  const wideGuide = matchMedia('(min-width: 960px)');
   const audio = new Audio();
   const params = new URLSearchParams(location.search);
   const exclusions = new Set();
@@ -69,20 +70,27 @@
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
+    if ($('#cue-label')) {
+      $('#cue-label').textContent = 'Hear form';
+      $('#cue-status').textContent = '';
+    }
   }
   function page(key, title, html, back = '/') {
     voice.hidden = true;
     root.append(voice);
     dialog.close();
+    panel.replaceChildren();
     stopAudio();
     screen = key;
+    root.dataset.screen = key;
     notice('', true);
     notice();
     $('#w-title').textContent = title;
     $('#w-back').href = back;
     $('#w-planner').hidden = key !== 'planner';
     document.body.classList.toggle('w-focused', ['review','log'].includes(key));
-    content.innerHTML = html;
+    content.innerHTML = key === 'review' || key === 'summary' ? withGuide(html) : html;
+    previewGuide(content);
     window.scrollTo(0,0);
   }
 
@@ -97,6 +105,7 @@
     if (dialog.open) return;
     stopAudio();
     panel.replaceChildren();
+    previewGuide(content);
   });
 
   function showText(focus = false) {
@@ -228,15 +237,22 @@
         !pref.exclude.includes(ex.id) && !plan.moves.some(m => m.id === ex.id);
     });
     const title = {browse:'3D exercise library', include:'Add exercise', replace:'Swap exercise'}[mode];
-    modal(title, '<input class="field" id="search-lift" placeholder="Search by exercise, muscle or equipment" aria-label="Find exercise">' +
-      '<div id="w-list" class="w-stack"></div>' + button('close', 'Done', 'btn-secondary'));
+    const picker = '<input class="field" id="search-lift" placeholder="Search by exercise, muscle or equipment" aria-label="Find exercise">' +
+      '<div id="w-list" class="w-stack"></div>' + button('close', 'Done', 'btn-secondary');
+    modal(title, mode === 'browse' ? withGuide(picker) : picker);
     function filter() {
       $('#w-list').innerHTML = matchingExercises(valid, $('#search-lift').value)
         .map(ex => row(ex.id, [mode,ex.id,index].join(':'))).join('') || muted('No matching exercises. Try other settings.');
+      const selected = panel.querySelector('.w-guide')?.dataset.action;
+      if (selected && wideGuide.matches) {
+        const current = all('#w-list button').find(item => item.dataset.do === selected);
+        current?.setAttribute('aria-current', 'true');
+      }
     }
     $('#search-lift').value = query;
     $('#search-lift').oninput = filter;
     filter();
+    previewGuide(panel);
   }
 
   async function generate(preferences, previous = [], description = '') {
@@ -310,18 +326,58 @@
       $('#w-language').innerHTML+'</div>';
   }
 
-  function openGuide(id, index) {
-    const search = $('#search-lift')?.value;
-    modal(exercises.get(id).name, guide(id) + (index != null ? button('swap:'+index,'Swap exercise','btn-secondary') : '')+
-      (search != null ? button('back-library','Back to exercises','btn-secondary') : '')+
-      button('close','Done','btn-primary'));
-    if (search != null) panel.dataset.search = search;
+  // One active 3D player. Phones show a dialog, wide layouts keep the list alongside it.
+  function withGuide(html) {
+    return '<div class="w-split"><div class="w-stack w-choices">' + html +
+      '</div><aside class="w-stack w-guide" aria-label="Exercise guide"></aside></div>';
+  }
+
+  function previewGuide(parent) {
+    const slot = parent.querySelector('.w-guide');
+    if (!wideGuide.matches || !slot || slot.hasChildNodes()) return;
+    const previous = [...parent.querySelectorAll('.w-lift')].find(row => row.dataset.do === slot.dataset.action);
+    const row = previous || parent.querySelector('.w-choices > .w-lift, #w-list > .w-lift');
+    if (row) openGuide(row);
+  }
+
+  wideGuide.addEventListener('change', () => {
+    if (wideGuide.matches) {
+      previewGuide(dialog.open ? panel : content);
+    } else {
+      for (const slot of all('.w-guide')) {
+        if (slot.hasChildNodes()) stopAudio();
+        slot.replaceChildren();
+      }
+      for (const row of all('.w-choices [aria-current]')) row.removeAttribute('aria-current');
+    }
+  });
+
+  function openGuide(trigger) {
+    const [action, value] = trigger.dataset.do.split(':');
+    const index = action === 'detail' ? Number(value) : null;
+    const id = index == null ? Number(value) : plan.moves[index].id;
+    const slot = trigger.closest('.w-split')?.querySelector('.w-guide');
+    const name = exercises.get(id).name;
+    const swap = index != null ? button('swap:'+index,'Swap exercise','btn-secondary') : '';
+    stopAudio();
+    if (slot) slot.dataset.action = trigger.dataset.do;
+    if (wideGuide.matches && slot) {
+      const list = trigger.closest('.w-choices');
+      list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      trigger.setAttribute('aria-current', 'true');
+      slot.innerHTML = '<h2 aria-live="polite">'+esc(name)+'</h2>' + guide(id) + swap;
+      slot.scrollTop = 0;
+    } else {
+      const search = $('#search-lift')?.value;
+      modal(name, guide(id) + swap +
+        (search != null ? button('back-library','Back to exercises','btn-secondary') : '') +
+        button('close','Done','btn-primary'));
+      if (search != null) panel.dataset.search = search;
+    }
     $('#cue-lang').value = language;
     $('#cue-lang').onchange = event => {
       language = event.target.value;
       stopAudio();
-      $('#cue-label').textContent = 'Hear form';
-      $('#cue-status').textContent = '';
     };
   }
   function speak() {
@@ -330,8 +386,6 @@
     language = $('#cue-lang').value;
     if (audio.hasAttribute('src')) {
       stopAudio();
-      label.textContent = 'Hear form';
-      status.textContent = '';
       return;
     }
     status.textContent = 'Loading audio…';
@@ -525,8 +579,8 @@
         saved.splice(saved.findIndex(r=>r.id===id),1);savedPage();break;
       case 'library': library('browse');break;
       case 'back-library': stopAudio();library('browse',undefined,panel.dataset.search);break;
-      case 'detail': openGuide(plan.moves[id].id,id);break;
-      case 'browse': openGuide(id);break;
+      case 'detail':
+      case 'browse': openGuide(el);break;
       case 'swap': stopAudio();library('replace',id);break;
       case 'replace': plan.moves[Number(second)].id=id;savedId=null;review();break;
       case 'speak': speak();break;

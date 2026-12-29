@@ -102,12 +102,12 @@ def test_callback_with_the_wrong_state_is_rejected(web):
     start_sign_in(web)
     response = finish_sign_in(web, state="forged-state")
     assert response.status_code == 400
-    assert web.get("/").status_code == 303  # still logged out
+    assert web.get("/account").status_code == 303  # still logged out
 
 
 def test_callback_without_starting_sign_in_is_rejected(web):
     assert finish_sign_in(web, state="whatever").status_code == 400
-    assert web.get("/").status_code == 303
+    assert web.get("/account").status_code == 303
 
 
 def test_state_can_only_be_used_once(web):
@@ -140,7 +140,7 @@ def test_unverified_google_email_is_refused(tmp_path):
     with make_client(tmp_path, FakeGoogle(profile)) as web:
         response = finish_sign_in(web, start_sign_in(web))
         assert response.status_code == 403
-        assert web.get("/").status_code == 303
+        assert web.get("/account").status_code == 303
 
 
 # --- invite list and capacity ---
@@ -154,7 +154,7 @@ def test_invite_only_blocks_people_not_on_the_list(tmp_path, google):
         response = finish_sign_in(web, start_sign_in(web))
         assert response.status_code == 403
         assert "invite-only" in response.text
-        assert web.get("/").status_code == 303
+        assert web.get("/account").status_code == 303
 
 
 def test_invite_only_matching_ignores_case_and_spaces(tmp_path, google):
@@ -189,13 +189,13 @@ def test_signups_stop_when_the_app_is_full_but_existing_users_still_get_in(tmp_p
 def test_logout_ends_the_session(web):
     finish_sign_in(web, start_sign_in(web))
     web.post("/logout")
-    assert web.get("/").status_code == 303
+    assert web.get("/account").status_code == 303
 
 
 def test_a_cookie_for_a_deleted_user_does_not_work(web):
     finish_sign_in(web, start_sign_in(web))
     web.post("/account/delete", data={"confirm": "DELETE"})
-    assert web.get("/").status_code == 303
+    assert web.get("/account").status_code == 303
 
 
 # --- the dev login must never exist where it shouldn't ---
