@@ -4,9 +4,22 @@
 
 **[Open the live FitSensAI app](https://fitsensai.onrender.com/)**
 
-FitSensAI helps you log Indian meals, plan workouts and track progress toward your nutrition goals. Describe a meal in familiar portions like a roti, a katori or a glass, or take a photo of your plate or a nutrition label.
+FitSensAI helps you log Indian meals and plan workouts in your own language. You can describe lunch in rotis and katoris without weighing each ingredient, review the calorie and macro estimates, then save them to your daily log. At the gym, say which muscles you want to train and how much time you have. Explore the plan with interactive 3D guides and spoken form cues.
 
 **Works in English and 10 Indian languages:** Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia. [See a real run in all ten](#languages).
+
+[Try as a guest](#try-fitsensai-as-a-guest) · [Sarvam products](#how-fitsensai-uses-sarvam) · [Run locally](#run-locally)
+
+## How FitSensAI uses Sarvam
+
+| Product or model | What it does in FitSensAI |
+| --- | --- |
+| Saaras v4 | Transcribes spoken meals and workout requests and detects the spoken language. |
+| Sarvam 105B | Estimates macros, ranks meal ideas against remaining targets and builds strength plans from the exercise catalog. |
+| Sarvam Translate | Translates meal summaries and exercise instructions into the requested Indian language. |
+| Bulbul v4 Flash | Reads meal summaries and exercise form cues aloud. |
+| Gemma 4 via Sarvam Token Factory | Identifies foods and approximate portions in a meal photo before macro estimation. |
+| Sarvam Document AI Extract | Reads a nutrition label and its serving basis so you can adjust the amount eaten. |
 
 ## Try FitSensAI as a guest
 
@@ -33,8 +46,6 @@ With Sarvam configured, tap **Record meal**, describe your food, then pause for 
 Tap **Stop audio** while the spoken summary is loading or playing to silence just this reply. Tap **Hear it** to replay it from the beginning. To turn off automatic replies for future recordings, open **Voice & languages** and uncheck **Reply out loud**.
 
 Review the Saaras transcript and the estimated calories, protein, carbs and fat for each item. Choose **Edit description** to correct the text and get new estimates. To reuse a corrected estimate, open **Edit details** and select **Use these numbers for this food next time** before you tap **Add to log**.
-
-FitSensAI answers out loud in the language you spoke. Choose **Hear it** to replay the answer. To turn off spoken replies, open **Voice & languages** and uncheck **Reply out loud**.
 
 ## Scan a meal or nutrition label
 
@@ -135,6 +146,8 @@ It prints what FitSensAI would log for each language. This is the output of a re
 You’ll need Python 3.12 or later, uv and an API key for meal estimates. The app uses SQLite locally.
 
 ```bash
+git clone https://github.com/ThePoliteWolf/fitsensai.git
+cd fitsensai
 uv sync
 cp -n .env.example .env
 ```
