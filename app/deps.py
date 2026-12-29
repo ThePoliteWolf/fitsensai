@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from app import users
+from app import analytics, users
 from app.config import Settings
 from app.google_auth import GoogleClient
 from app.models import User
@@ -63,6 +63,8 @@ def current_user(
         users.delete_account(session, user)
         user, notice = None, "Your guest visit has ended, and everything in it was deleted."
     if user is not None and (user.is_guest or users.is_allowed(settings, user.email)):
+        if request.url.path != "/admin":
+            analytics.record_visit(request, session, settings, user)
         return user
     request.session.clear()
     if notice:

@@ -4,12 +4,12 @@ import math
 import secrets
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.config import LEGACY_OWNER, Settings, normalize_email
 from app.google_auth import GoogleProfile
-from app.models import GUEST_PREFIX, Activity, Goal, Meal, Preference, SavedFood, User, WeightEntry, WorkoutRoutine
+from app.models import GUEST_PREFIX, ActiveDay, Activity, Goal, Meal, Preference, SavedFood, User, WeightEntry, WorkoutRoutine
 from app.timeutil import as_utc
 
 # Guests need a unique email. The .invalid domain is reserved, so it can never belong to a real Google account.
@@ -137,6 +137,8 @@ def adopt_legacy_data(session: Session, user: User) -> None:
 
 def delete_account(session: Session, user: User) -> None:
     """Remove the user and everything they stored."""
+    if not user.is_guest:
+        session.execute(delete(ActiveDay).where(ActiveDay.user_id == user.id))
     for meal in session.scalars(select(Meal).where(Meal.owner == user.owner)):
         session.delete(meal)  # cascades to the meal's items
     for food in session.scalars(select(SavedFood).where(SavedFood.owner == user.owner)):

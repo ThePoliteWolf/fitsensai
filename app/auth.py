@@ -86,7 +86,9 @@ def google_callback(
         user = users.sign_in(session, settings, profile)
     except (LoginError, users.SignInDenied) as exc:
         return landing_page(request, settings, str(exc), status=403 if isinstance(exc, users.SignInDenied) else 502)
-    return _start_session(request, user.id, welcome=user.first_sign_in)
+    response = _start_session(request, user.id, welcome=user.first_sign_in)
+    request.session["google_sub"] = user.google_sub
+    return response
 
 
 @router.post("/auth/guest")

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% set page = "admin" %}
+{% from "_ui.html" import icon %}
+{% block title %}Admin dashboard · FitSensAI{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ asset('admin.css') }}">{% endblock %}
+{% block content %}
+<header class="flex items-center gap-1">
+  <a href="/account" class="btn-icon -ml-3" aria-label="Back to account">{{ icon("back", "h-6 w-6") }}</a>
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight">Admin dashboard</h1>
+    <p class="text-sm text-slate-500 dark:text-slate-400">{{ stats.now.strftime("%d %b %Y · %H:%M") }} · {{ stats.timezone }}</p>
+  </div>
+</header>
+
+<dl class="usage-totals">
+  {% for label, count, symbol in [
+    ("Registered users", stats.total, "user"), ("Active today", stats.daily, "pulse"),
+    ("Active in 7 days", stats.weekly, "chart"), ("Active in 30 days", stats.monthly, "calendar")
+  ] %}
+  <div class="card">
+    <dt>{{ icon(symbol) }} {{ label }}</dt>
+    <dd>{{ "{:,}".format(count) }}</dd>
+  </div>
+  {% endfor %}
+</dl>
+
+<section class="card space-y-4" aria-labelledby="daily-title">
+  <div>
+    <h2 id="daily-title" class="text-lg font-semibold">Daily active users</h2>
+    <p class="text-sm text-slate-500 dark:text-slate-400">Each registered account counts once per day across all devices.</p>
+  </div>
+  <ol class="usage-chart">
+    {% for day, count in stats.series %}
+    <li aria-label="{{ day.strftime('%d %B') }} · {{ count if count is not none else 'No data' }}">
+      <div class="usage-column">
+        <b>{{ count if count is not none else "—" }}</b>
+        <span style="height: {{ 100 * (count or 0) / stats.peak }}%"></span>
+      </div>
+      <time datetime="{{ day.isoformat() }}">{{ "Today" if loop.last else day.strftime("%a") }}</time>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if stats.series[0][1] is none %}
+    <p class="text-sm text-slate-500 dark:text-slate-400">A dash marks days before the first recorded visit. Activity totals only include tracked days.</p>
+  {% endif %}
+</section>
+
+<dl class="card usage-details">
+  <div><dt>New registrations today</dt><dd>{{ stats.new }}</dd></div>
+  <div><dt>Unexpired guest sessions</dt><dd>{{ stats.guests }}</dd></div>
+</dl>
+<p class="text-sm text-slate-500 dark:text-slate-400">Guest sessions are separate from registered users and activity counts. All activity periods include today.</p>
+{% endblock %}

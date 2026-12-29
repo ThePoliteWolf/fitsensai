@@ -57,6 +57,8 @@ class Settings(BaseSettings):
 
     # The Google account that inherits the pre-accounts data (meals saved before sign-in existed).
     admin_email: str = ""
+    # Single verified Google account allowed to see aggregate usage. Blank disables tracking and access.
+    analytics_admin_email: str = ""
     # Comma-separated emails. Empty = anyone with a Google account may join. Set = invite-only.
     allowed_emails: str = ""
     max_users: int = 20

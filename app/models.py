@@ -50,6 +50,15 @@ class User(Base):
         return "Guest" if self.is_guest else self.email
 
 
+class ActiveDay(Base):
+    """One row per registered account and local calendar day, across devices."""
+
+    __tablename__ = "active_days"
+
+    day: Mapped[date] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+
+
 class Goal(Base):
     """Daily targets (one row per owner), plus the body stats they came from."""
 

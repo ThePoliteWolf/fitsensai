@@ -25,6 +25,9 @@
       {% endif %}
     </div>
   </div>
+  {% if is_admin %}
+    <a class="btn-primary w-full" href="/admin">{{ icon("chart") }} Admin dashboard</a>
+  {% endif %}
   <form method="post" action="/logout"><button class="btn-secondary w-full">{{ "End guest visit and delete it" if user.is_guest else "Log out" }}</button></form>
 </section>
 

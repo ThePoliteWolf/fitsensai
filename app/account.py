@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
-from app import carryover, coach, exports, reactions, users
+from app import analytics, carryover, coach, exports, reactions, users
 from app.config import Settings
 from app.deps import current_user, get_db, get_settings
 from app.models import User
@@ -19,6 +19,7 @@ def _page(request: Request, session: Session, user: User, error: str | None = No
     context = {
         "user": user, "confirm_word": CONFIRM_WORD, "error": error,
         "guest_hours_left": users.guest_hours_left(get_settings(request), user),
+        "is_admin": analytics.can_view(request, get_settings(request), user),
         "roast": reactions.roast_enabled(session, user.owner),
         "carryover": carryover.carryover_enabled(session, user.owner),
         "max_carryover_percent": round(carryover.MAX_CARRYOVER_SHARE * 100),
@@ -32,6 +33,21 @@ def _page(request: Request, session: Session, user: User, error: str | None = No
 @router.get("/account", response_class=HTMLResponse)
 def account_page(request: Request, user: User = Depends(current_user), session: Session = Depends(get_db)):
     return _page(request, session, user)
+
+
+@router.get("/admin", response_class=HTMLResponse)
+def admin_dashboard(
+    request: Request,
+    user: User = Depends(current_user),
+    session: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    if not analytics.can_view(request, settings, user):
+        raise HTTPException(403, "Access denied")
+    return templates.TemplateResponse(
+        request, "admin.html", {"user": user, "stats": analytics.dashboard(session, settings)},
+        headers={"Cache-Control": "private, no-store", "Vary": "Cookie"},
+    )
 
 
 @router.post("/account/roast")

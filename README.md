@@ -179,6 +179,14 @@ Every script and stylesheet is served by the app itself, and a strict Content-Se
 
 Set `ALLOWED_EMAILS` to a comma-separated invite list to restrict sign-ups. The landing page also offers **Try it as a guest**. A guest visit and its data are deleted after `GUEST_HOURS` (default 24; 0 switches guests off), at most `MAX_GUESTS` (default 50) can exist at once, and guests ignore `ALLOWED_EMAILS` and `MAX_USERS`. Guests share the same hourly AI limits, including the app-wide cap. Use `MAX_USERS` to cap accounts and `AI_LOOKUPS_PER_HOUR` to set each person’s separate hourly limits for macro estimates, voice transcriptions, and coach requests. `AI_LOOKUPS_PER_HOUR_TOTAL` (default 150) caps AI requests per hour for everyone together, which limits how much of your Sarvam credit can be spent in an hour.
 
+### Admin dashboard
+
+Set `ANALYTICS_ADMIN_EMAIL` to one Google email in your hosting environment, then restart the service. Sign out and sign back in with that Google account. Open **Account → Admin dashboard** or visit `/admin`. Leaving the setting blank disables both access and activity tracking. The separate `ADMIN_EMAIL` setting is only for legacy data ownership.
+
+The dashboard shows aggregate counts for registered accounts, new registrations today, daily active users and unique users over the last 7 and 30 calendar days. Unexpired guest sessions appear separately. Local development accounts are excluded.
+
+Tracking begins when enabled. A signed-in visit to the app counts once per account per calendar day in `TIMEZONE` (default `Asia/Kolkata`). Public pages, health checks and the admin dashboard do not count. The activity table stores only account IDs and dates. Visits clear entries older than the 30-day window, and deleting an account removes its activity history.
+
 ## Use on your phone
 
 Open the hosted app in Safari on iPhone and choose **Share → Add to Home Screen**. In Chrome on Android, choose **Install app** or **Add to Home screen**. The installed app needs an internet connection.
