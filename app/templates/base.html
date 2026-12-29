@@ -26,10 +26,15 @@
   <link rel="stylesheet" href="{{ asset('app.css') }}">
   <script src="{{ asset('app.js') }}" defer></script>
   {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{{ asset('responsive.css') }}">
 </head>
-<body class="min-h-screen bg-gradient-to-b from-brand-50 via-slate-50 to-slate-50 font-sans text-slate-900 antialiased
+<body data-page="{{ page }}" class="min-h-screen bg-gradient-to-b from-brand-50 via-slate-50 to-slate-50 font-sans text-slate-900 antialiased
              dark:from-brand-950 dark:via-slate-950 dark:to-slate-950 dark:text-slate-100">
-  <main class="mx-auto w-full max-w-lg space-y-5 px-4 pb-24 pt-6">
+  {% if page != 'login' %}
+    <a href="#main" class="skip-link">Skip to content</a>
+    {% include "_navigation.html" %}
+  {% endif %}
+  <main id="main" tabindex="-1" class="mx-auto w-full max-w-lg space-y-5 px-4 pb-24 pt-6">
     {% block content %}{% endblock %}
   </main>
 </body>

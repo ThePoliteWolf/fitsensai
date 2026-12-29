@@ -1,12 +1,19 @@
 {% extends "base.html" %}
+{% set page = "home" %}
 {% from "_ui.html" import icon, language_names, theme_toggle %}
 {% block extra_head %}<link rel="stylesheet" href="{{ asset('workouts.css') }}">
 <script src="{{ asset('meal-scans.js') }}" defer></script>{% endblock %}
 {% block content %}
 <header class="flex items-center justify-between">
-  <div>
+  <div class="day-heading">
     <p class="text-xs font-semibold uppercase tracking-widest text-brand-700 dark:text-brand-400">FitSensAI</p>
-    <h1 class="text-3xl font-bold tracking-tight">{{ title }}</h1>
+    {% if day == today %}
+      {% set name = "Guest" if user.is_guest else (user.name or "") | trim %}
+      <h1 class="day-greeting text-3xl font-bold tracking-tight">Welcome{% if name and "@" not in name %}, <bdi>{{ name.split()[0] }}</bdi>{% endif %}!</h1>
+    {% else %}
+      <h1 class="text-3xl font-bold tracking-tight">{{ title }}</h1>
+    {% endif %}
+    <time class="wide-only" datetime="{{ day.isoformat() }}">{{ icon("calendar", "h-4 w-4") }} {{ day.strftime("%A, %d %B %Y") }}</time>
   </div>
   <nav class="-mr-2 flex items-center" aria-label="Account">
     <a href="/progress" class="btn-icon" aria-label="Progress">{{ icon("chart", "h-6 w-6") }}</a>
@@ -27,7 +34,7 @@
   </div>
 {% endif %}
 
-<nav aria-label="Choose day" class="grid grid-cols-7 gap-1">
+<nav aria-label="Choose day" class="week-strip grid grid-cols-7 gap-1">
   {% for d, kcal in week %}
     {% set selected = d == day %}
     <a href="/?day={{ d }}" {% if selected %}aria-current="date"{% endif %}
@@ -48,16 +55,19 @@
 
 {% include "_hero.html" %}
 
+<div class="daily-actions">
 {% if day == today %}
 <section class="workout-banner" aria-labelledby="workout-title">
   <span>Today’s workout</span>
   <h2 id="workout-title">What are we training?</h2>
+  <p class="wide-only">Choose a muscle group or plan by voice.</p>
   <div><a href="/workouts">Plan workout {{ icon("sparkle") }}</a>
     <a href="/workouts?quick">Quick log</a></div>
+  <a class="wide-only browse-link" href="/workouts?library">Browse exercises {{ icon("chevron", "h-4 w-4 -rotate-90") }}</a>
 </section>
 {% endif %}
 
-<section aria-label="Log food">
+<section aria-label="Log food" class="daily-food">
   <form id="composer" hx-post="/parse" hx-target="#review-body" hx-swap="innerHTML"
         hx-disabled-elt="find [data-send], find #record-meal, #composer [data-scan-mode]" hx-sync="this:drop" class="group">
     <input type="hidden" name="day" value="{{ day }}">
@@ -130,14 +140,14 @@
 </section>
 
 {% if day == today %}
-  <a href="/coach" class="card flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+  <a href="/coach" class="coach-link card flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">{{ icon("sparkle") }}</span>
     <span class="grow font-semibold">What should I eat next?</span>
     {{ icon("chevron", "h-5 w-5 shrink-0 -rotate-90 text-brand-700 dark:text-brand-300") }}
   </a>
 {% endif %}
 
-<section aria-labelledby="meals-title">
+<section aria-labelledby="meals-title" class="daily-meals">
   {# Closed by default. With nothing logged it starts open so the "nothing yet" hint isn't hidden behind a tap. #}
   <details id="meals" class="group space-y-3" {{ "open" if not meals }}>
     <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-2xl px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 [&::-webkit-details-marker]:hidden">
@@ -160,7 +170,7 @@
 </section>
 
 {% include "_activity.html" %}
-{% include "_workout_nav.html" %}
+</div>
 
 <dialog id="scan-sheet" aria-labelledby="scan-title"
         class="w-full max-w-lg rounded-t-3xl bg-white p-5 text-slate-900 shadow-2xl backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm sm:rounded-3xl dark:bg-slate-900 dark:text-slate-100">

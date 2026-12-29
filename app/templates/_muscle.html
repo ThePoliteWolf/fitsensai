@@ -1,0 +1,20 @@
+{# One mirrored silhouette with the selected region accented. #}
+<svg class="wide-only muscle-map" viewBox="0 0 48 64" aria-hidden="true">
+  <circle cx="24" cy="7" r="5.3" fill="currentColor" opacity=".32"/>
+  {% for side in [1, -1] %}
+    <g transform="translate(24 0) scale({{ side }} 1)">
+      <path d="M0 12H3L4 14L11 16Q15 17 15 23L17 29L20 39L17 40L13 32L10 24L7 31L9 40L7 50L6 61H2L1 46L0 40Z"
+            fill="currentColor" opacity=".32"/>
+      <g fill="currentColor">
+        {% if group == 'Chest' %}<path d="M.6 18Q6 16 10 20L9 24L.6 25Z"/>
+        {% elif group == 'Back' %}<path d="M.5 14L11 17L9 25L5 31L.5 28Z"/>
+        {% elif group == 'Core' %}<path d="M.6 25H6L5 28H.6ZM.6 29H5L4 32H.6ZM.6 33H4L3 36H.6Z"/>
+        {% elif group == 'Shoulders' %}<path d="M6 15Q15 15 15 23L10 22L9 19Z"/>
+        {% elif group == 'Biceps' %}<path d="M10 23Q16 20 16 30L13 31Z"/>
+        {% elif group == 'Triceps' %}<path d="M11 22L15 21L17 29L14 31Z"/>
+        {% elif group == 'Legs' %}<path d="M.5 37L8 36Q11 39 7 49L2 48ZM2 50H7L5 59H3Z"/>
+        {% endif %}
+      </g>
+    </g>
+  {% endfor %}
+</svg>

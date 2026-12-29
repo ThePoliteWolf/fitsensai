@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set page = "workouts" %}
 {% from "_ui.html" import icon, theme_toggle %}
 {% block title %}Workout planner · FitSensAI{% endblock %}
 {% block extra_head %}
@@ -18,6 +19,7 @@
   <div id="w-content"></div>
   <form id="request-workout" class="w-voice" hidden>
     <h2 id="voice-label">Plan by voice</h2>
+    <p class="voice-example wide-only">“Aaj chest aur triceps, full gym, 30 minutes.”</p>
     <div class="w-row">
       <button type="button" data-workout-mic disabled>
         <span id="record-mic">{{ icon("mic") }}</span><span id="record-stop" hidden>■</span>
@@ -41,9 +43,13 @@
     <div id="w-plan-voice"></div>
     <h2 id="muscle-title">What are you training?</h2>
     <div class="w-muscles" aria-labelledby="muscle-title" role="group">{% for group in groups %}
-      <button class="card w-muscle" data-do="muscle:{{ group }}" aria-haspopup="dialog">{{ group }}<span aria-hidden="true">›</span></button>
+      <button class="card w-muscle" data-do="muscle:{{ group }}" aria-haspopup="dialog">{% include "_muscle.html" %}{{ group }}<span aria-hidden="true">›</span></button>
     {% endfor %}
-      <button class="card w-muscle" data-do="cardio" aria-haspopup="dialog">Cardio<span aria-hidden="true">›</span></button>
+      <button class="card w-muscle" data-do="cardio" aria-haspopup="dialog">
+        <svg class="wide-only muscle-map" viewBox="0 0 48 64" aria-hidden="true">
+          <path d="M24 51C-14 27 10 4 24 20C38 4 62 27 24 51Z" fill="currentColor"/>
+          <path d="M7 32H17L21 25L26 40L30 32H41" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>
+        </svg>Cardio<span aria-hidden="true">›</span></button>
     </div>
     <button class="w-link" data-do="quick">Already trained? Quick log</button>
   </section>
@@ -124,5 +130,4 @@
   </template>
   <noscript>Enable JavaScript to use the workout planner.</noscript>
 </div>
-{% include "_workout_nav.html" %}
 {% endblock %}

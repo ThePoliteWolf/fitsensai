@@ -14,17 +14,17 @@ BASE_DIR = Path(__file__).parent
 # One place for macro colours/labels so the ring, tiles, chips and review sheet always agree.
 MACROS = {
     "protein_g": {
-        "label": "Protein", "short": "P",
+        "label": "Protein", "short": "P", "icon": "workout",
         "chip": "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300",
         "bar": "bg-sky-500",
     },
     "carbs_g": {
-        "label": "Carbs", "short": "C",
+        "label": "Carbs", "short": "C", "icon": "grain",
         "chip": "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
         "bar": "bg-amber-500",
     },
     "fat_g": {
-        "label": "Fat", "short": "F",
+        "label": "Fat", "short": "F", "icon": "drop",
         "chip": "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
         "bar": "bg-rose-500",
     },
