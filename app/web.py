@@ -13,7 +13,7 @@ from app.config import Settings
 from app.deps import current_user, get_ai_limiter, get_ask_llm, get_db, get_settings, get_talk_back
 from app.exercises import MOTIONS
 from app.forms import items_from_form, stats_from_form, targets_from_form
-from app.languages import BY_SARVAM_CODE, SAMPLE_MEALS
+from app.languages import BY_SARVAM_CODE, SAMPLE_MEALS, Language
 from app.llm import TranscriptionError, make_sarvam_asker, transcribe_with_sarvam
 from app.models import Goal, User
 from app.parser import MEAL_TEXT_LIMIT, MEAL_TEXT_TOO_LONG, AskLLM, ParsedItem, ParseError, parse_meal
@@ -190,16 +190,16 @@ def parse(
         left = _calories_left_after(session, user.owner, today, items) if day == today else None
         reply = replies.add(user.owner, talk_back.describe(items, left), language)
         reply_url = f"/talk-back/{reply.token}"  # the audio is only made when the browser asks for it
-    return _review(request, day, settings, items, text, reply_url=reply_url)
+    return _review(request, day, settings, items, text, reply_url=reply_url, language=language)
 
 
 def _review(request: Request, day: date, settings: Settings, items: list[ParsedItem], text: str,
-            reply_url: str | None = None, scan: str | None = None) -> Response:
+            reply_url: str | None = None, scan: str | None = None, language: Language | None = None) -> Response:
     # Guess the meal from the time of day, but only for today: a meal logged for an older day shouldn't be mislabelled.
     slot = meal_slots.suggest_slot(settings.now().hour) if day == settings.today() else None
     return templates.TemplateResponse(
         request, "_preview.html", {"items": items, "raw_text": text, "day": day, "slot": slot,
-                                   "reply_url": reply_url, "scan": scan},
+                                   "reply_url": reply_url, "scan": scan, "language": language},
         headers={"Cache-Control": "no-store"})
 
 

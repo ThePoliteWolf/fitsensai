@@ -291,7 +291,7 @@ function stopTalkBack() {
 }
 
 function playTalkBack(button) {
-  setTalkBackStatus('Getting the reply…');
+  setTalkBackStatus('Preparing your spoken reply…');
   talkBackAudio.src = button.dataset.talkBack;
   talkBackAudio.play().catch((error) => { // AbortError just means something else started or stopped it
     if (error.name === 'NotAllowedError') setTalkBackStatus('Tap Hear it to listen.');
@@ -304,7 +304,9 @@ async function explainTalkBackFailure(url) {
 }
 
 talkBackAudio.addEventListener('playing', () => {
-  if (talkBackAudio.getAttribute('src')?.startsWith('/talk-back/')) setTalkBackStatus('Playing the reply');
+  if (talkBackAudio.getAttribute('src')?.startsWith('/talk-back/')) {
+    setTalkBackStatus($('[data-talk-back-status]')?.dataset.playing || 'Playing your reply');
+  }
 });
 talkBackAudio.addEventListener('ended', () => setTalkBackStatus(''));
 talkBackAudio.addEventListener('error', async () => {
@@ -321,13 +323,19 @@ if (talkBackToggle) {
     if (!talkBackToggle.checked) stopTalkBack();
   });
 }
-// Typing means the person is reading, not listening: an edited meal is estimated without a spoken reply.
-// Only real keystrokes count; the voice code below fills the box with a synthetic input event.
+// Only a fresh recording gets a transcript label. Typing or adding a saved food
+// clears it, even when spoken replies are disabled.
+let mealTranscript = '';
 $('#text')?.addEventListener('input', (event) => {
-  if (event.isTrusted && replyLanguageField) replyLanguageField.value = '';
+  mealTranscript = '';
+  if (replyLanguageField) replyLanguageField.value = '';
 });
 document.addEventListener('htmx:afterSwap', function (event) {
   if (event.detail.target.id !== 'review-body') return;
+  const title = $('[data-description-title]', event.detail.target);
+  if (title && mealTranscript && $('[name="raw_text"]', event.detail.target)?.value === mealTranscript) {
+    title.textContent = $('#record-meal').dataset.model + ' transcript';
+  }
   const button = $('[data-talk-back]', event.detail.target);
   if (button) playTalkBack(button);
 });
@@ -505,7 +513,7 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
           return;
         }
         recordButton.disabled = true;
-        recordStatus.textContent = 'Transcribing…';
+        recordStatus.textContent = 'Transcribing with ' + recordButton.dataset.model + '…';
         const form = new FormData();
         const extension = blob.type.includes('mp4') ? 'm4a' : 'webm';
         form.append('audio', blob, `meal.${extension}`);
@@ -524,6 +532,7 @@ if (recordButton && navigator.mediaDevices?.getUserMedia && window.MediaRecorder
           }
           textField.value = description;
           textField.dispatchEvent(new Event('input', { bubbles: true }));
+          if (!workoutMic && description === transcript) mealTranscript = transcript;
           if (replyLanguageField) replyLanguageField.value = talkBackWanted() ? (result.reply_language || '') : '';
           recordStatus.textContent = '';
         } catch (error) {

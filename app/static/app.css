@@ -120,6 +120,17 @@ summary::-webkit-details-marker { display: none; }
   box-shadow: inset 0 0 0 1px #c2f8f75c;
 }
 #record-meal { color: #073e36; background: #d5fdef; }
+#meal-field { scroll-margin-top: 32px; }
+.voice-hint { display: none; }
+#meal-field:target .voice-hint {
+  display: block;
+  background: #062726db;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+#meal-field:has(+ #meal-editor:not([hidden])) .voice-hint { display: none; }
 #record-meal[data-recording] { color: white; background: #ac123d; }
 #record-stop { width: 11px; height: 11px; border-radius: 2px; background: currentColor; }
 .meal-banner[data-recording] :is(#type-meal, [data-scan-mode], .meal-tools, #meal-usuals, #meal-voice) { display: none; }

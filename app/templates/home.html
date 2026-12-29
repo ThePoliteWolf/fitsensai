@@ -75,8 +75,9 @@
     <div id="meal-field" class="meal-banner">
       <span>{{ "Today’s nutrition" if day == today else "Nutrition" }}</span>
       <h2>What did you eat?</h2>
+      <p class="voice-hint">Try saying <span lang="hi-Latn">“Aaj maine do roti aur ek katori dal khayi.”</span></p>
       <div class="meal-actions">
-        <button id="record-meal" type="button" disabled aria-describedby="record-status">
+        <button id="record-meal" type="button" data-model="{{ voice_model }}" disabled aria-describedby="record-status">
           <span id="record-mic">{{ icon("mic") }}</span>
           <span id="record-stop" hidden aria-hidden="true"></span>
           <span id="record-label">Record meal</span>
@@ -109,6 +110,7 @@
           Reply out loud
         </label>
         <p id="text-languages">Type or speak in English, {{ language_names() }}.</p>
+        <p>{{ voice_model }} transcribes your meal. Bulbul v4 reads your summary aloud.</p>
       </div>
       {% if usuals %}
         <ul id="meal-usuals" class="flex flex-wrap gap-2" hidden>
@@ -131,7 +133,7 @@
             <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".25"/>
             <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
           </svg>
-          Working it out&hellip;
+          Estimating macros with {{ meal_model }}…
         </span>
       </button>
     </div>

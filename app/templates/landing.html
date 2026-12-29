@@ -5,6 +5,15 @@
 {% macro open_app() -%}
   <a class="btn primary" href="/login">Open FitSensAI {{ icon("arrow") }}</a>
 {%- endmacro %}
+{% macro try_voice() -%}
+  {% if guest_hours %}
+    <form method="post" action="/auth/guest?voice=true">
+      <button class="btn primary" type="submit">{{ icon("mic") }} Try voice logging</button>
+    </form>
+  {% else %}
+    {{ open_app() }}
+  {% endif %}
+{%- endmacro %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -12,7 +21,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d0c1b">
   <title>FitSensAI · Your Personal Health Companion</title>
-  <meta name="description" content="Track Indian meals and plan workouts by voice. Explore a sample meal, interactive 3D exercises and examples in English and {{ INDIAN_LANGUAGES | length }} Indian languages.">
+  <meta name="description" content="Log Indian meals and plan workouts by voice with Sarvam AI. Hear your meal summary in English or {{ INDIAN_LANGUAGES | length }} Indian languages.">
   {% include "_install.html" %}
   <link rel="stylesheet" href="{{ asset('landing.css') }}">
   <script src="{{ asset('landing.js') }}" data-player="{{ asset('exercises-3d/player.js') }}" defer></script>
@@ -23,7 +32,7 @@
       <header class="spread">
         {{ brand() }}
         <nav class="row" aria-label="Product tour">
-          <a href="#meals">Meal tracking</a>
+          <a href="#meals">Sarvam AI in action</a>
           <a href="#workouts">3D workouts</a>
           <a href="#languages">Languages</a>
           <a href="#faq">FAQ</a>
@@ -38,15 +47,15 @@
                 <i style="height: {{ height }}px"></i>
               {% endfor %}
             </div>
-            Powered by Sarvam AI
+            <span>Built for India · Powered by Sarvam&nbsp;AI</span>
           </div>
-          <h1 id="headline">Your fitness,<br><span>in your words.</span></h1>
-          <p class="lead">Tell FitSensAI what you ate or what you want to train. Track Indian meals and plan workouts in English or {{ INDIAN_LANGUAGES | length }} Indian languages.</p>
+          <h1 id="headline">Your fitness.<br><span>Your language.</span></h1>
+          <p class="lead">Log a meal, hear your nutrition summary and plan your workout by voice. Speak in English or {{ INDIAN_LANGUAGES | length }} Indian languages.</p>
           <div class="buttons">
-            {{ open_app() }}
-            <a class="btn secondary" href="#meals">Try the demo {{ icon("arrow") }}</a>
+            {{ try_voice() }}
+            <a class="btn secondary" href="#meals">Explore FitSensAI {{ icon("arrow") }}</a>
           </div>
-          <p class="sub">{% if guest_hours %}Try it as a guest for {{ guest_hours }} {{ "hour" if guest_hours == 1 else "hours" }}. {% endif %}No download needed.</p>
+          <p class="sub">{% if guest_hours %}{{ guest_hours }}-hour guest visit · No sign-in required{% else %}Sign in to record a meal. No download needed.{% endif %}</p>
         </div>
         <div class="art">
           <div class="ring"></div>
@@ -71,13 +80,29 @@
   </div>
 
   <main>
-    <section class="pair wrap" id="meals">
-      <div>
-        <div class="tag">{{ icon("mic") }} Meal tracking</div>
-        <h2>How many rotis<br><em>did you have?</em></h2>
-        <p class="lead">Speak, type, photograph a meal or scan a nutrition label. Check the estimates and adjust your portions before saving.</p>
-        <blockquote>{{ icon("mic") }}<span lang="hi-Latn">“Lunch mein paneer tikka, ek katori dal aur do roti khayi.”</span></blockquote>
-        <p class="lead">Try changing the roti count to see how this sample lunch adds up.</p>
+    <section class="pair wrap" id="meals" aria-labelledby="voice-tour">
+      <div class="voice-tour">
+        <div class="tag">{{ icon("pulse") }} Sarvam AI in action</div>
+        <h2 id="voice-tour">Say it once.<br><em>Hear it back.</em></h2>
+        <p class="lead">Follow a sample lunch from a Hinglish voice note to a spoken summary. Open each step to see how it works.</p>
+        <details name="voice-step" open>
+          <summary>{{ icon("mic") }}<span>Transcribe</span><small>{{ voice_model }}</small></summary>
+          <p lang="hi-Latn">“Lunch mein paneer tikka, ek katori dal aur do roti khayi.”</p>
+        </details>
+        <details name="voice-step">
+          <summary>{{ icon("bowl") }}<span>Estimate</span><small>{{ meal_model }}</small></summary>
+          <p>The model estimates portions, calories and macros for each dish. Try changing the roti count on the sample meal.</p>
+        </details>
+        <details name="voice-step">
+          <summary>{{ icon("globe") }}<span>Translate</span><small>Sarvam Translate</small></summary>
+          <p>For a Hindi reply, FitSensAI translates your summary before reading it aloud.</p>
+          <p lang="hi">इस खाने में लगभग <span id="sample-kcal">722</span> कैलोरी हैं।</p>
+        </details>
+        <details name="voice-step">
+          <summary>{{ icon("speaker") }}<span>Speak</span><small>Bulbul v4</small></summary>
+          <p>Try a real recording to hear the foods, portions and calories before you save. You can replay the summary with <strong>Hear it</strong>.</p>
+          {{ try_voice() }}
+        </details>
       </div>
       <div class="mealcard">
         <div class="photo"><span class="pill">Sample lunch</span></div>
@@ -105,6 +130,7 @@
             <div><b>26 g</b><small>Fat</small></div>
           </div>
         </div>
+        <p class="sample-note">Change the roti count to update this sample. No recording required.</p>
       </div>
     </section>
 
@@ -121,7 +147,7 @@
         <div>
           <div class="tag">{{ icon("workout") }} Workout planner</div>
           <h2>See the move<br><em>from every angle.</em></h2>
-          <p class="lead">Tell FitSensAI which muscles you want to train and how much time you have. Open an exercise to check your form, slow the movement down or hear a cue.</p>
+          <p class="lead">Tell {{ voice_model }} which muscles you want to train and how much time you have. {{ sarvam_model }} builds your strength plan. In the app, Bulbul v4 reads the form cues aloud.</p>
           <div class="segments" role="group" aria-label="Choose a 3D exercise">
             {% for exercise_id, label in [(257, "Front squat"), (75, "Bench press"), (92, "Curl")] %}
               <button data-slug="{{ motions[exercise_id] }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
@@ -166,7 +192,7 @@
         </details>
         <details>
           <summary>Do I need to use a microphone?</summary>
-          <p>No. You can type a meal, scan a plate or label, or choose a muscle group to plan your workout. The examples on this page use sample data and never turn on your microphone.</p>
+          <p>No. You can type a meal, photograph your plate or scan a nutrition label. Gemma 4 on Sarvam Token Factory identifies food in photos. Sarvam Document AI reads labels. The examples here use sample data and never turn on your microphone.</p>
         </details>
         <details>
           <summary>Can I log a workout after I finish?</summary>

@@ -62,6 +62,8 @@
 #request-workout{background:linear-gradient(115deg,#2a1d54,#583596);border-radius:21px;padding:16px;color:white;gap:9px}
 #request-workout textarea{resize:vertical;background:#140b2c55;color:white;border-color:#ffffff44}
 #request-workout textarea::placeholder,#request-workout #record-status{color:#d9c8fc}
+#request-workout .voice-credit{color:#e5dbff;font-size:12px;font-weight:600}
+#request-workout:has(#record-status:not(:empty)) .voice-credit{display:none}
 #request-workout button{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:650;border-radius:12px;padding:10px;background:#ffffff21}
 #request-workout [data-send]{background:#eae1ff;color:#472080}
 #request-workout[data-recording] :is([data-send],[data-do=type]){display:none}

@@ -8,7 +8,7 @@
 <script src="{{ asset('workouts.js') }}" defer></script>
 {% endblock %}
 {% block content %}
-<div id="workouts" data-initial="{{ data | tojson | forceescape }}">
+<div id="workouts" data-model="{{ sarvam_model }}" data-initial="{{ data | tojson | forceescape }}">
   <header class="w-row">
     <a class="btn-icon" id="w-back" href="/" aria-label="Back">{{ icon("back") }}</a>
     <strong id="w-title">AI workout planner</strong>
@@ -21,13 +21,14 @@
     <h2 id="voice-label">Plan by voice</h2>
     <p class="voice-example wide-only">“Aaj chest aur triceps, full gym, 30 minutes.”</p>
     <div class="w-row">
-      <button type="button" data-workout-mic disabled>
+      <button type="button" data-workout-mic data-model="{{ voice_model }}" disabled>
         <span id="record-mic">{{ icon("mic") }}</span><span id="record-stop" hidden>■</span>
         <span id="record-label">Record request</span>
       </button>
       <span id="record-timer" hidden></span>
       <button type="button" data-do="type" aria-controls="w-type" aria-expanded="false">Type instead</button>
     </div>
+    <small class="voice-credit">{{ voice_model }} · {{ sarvam_model }}</small>
     <p id="record-status" role="status"></p>
     <div id="w-type" class="w-stack" hidden>
       <label for="workout-text">Workout description</label>

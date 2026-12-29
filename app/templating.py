@@ -66,7 +66,18 @@ def asset(path: str) -> str:
     return f"/static/{path}?v={(BASE_DIR / 'static' / path).stat().st_mtime_ns}"
 
 
-templates = Jinja2Templates(directory=BASE_DIR / "templates")
+def model_labels(request) -> dict[str, str]:
+    """Keep public labels in sync with the configured providers, including Gemini meal estimates."""
+    settings = request.app.state.settings
+    sarvam = "Sarvam 105B" if settings.sarvam_model == "sarvam-105b" else "Sarvam AI"
+    return {
+        "sarvam_model": sarvam,
+        "meal_model": sarvam if settings.llm_provider == "sarvam" else "Gemini",
+        "voice_model": "Saaras v4" if settings.sarvam_stt_model == "saaras:v4" else "Saaras",
+    }
+
+
+templates = Jinja2Templates(directory=BASE_DIR / "templates", context_processors=[model_labels])
 templates.env.filters.update(num=num, kcal=kcal, kg=kg, clock=clock, weekly_change=describe_weekly)
 templates.env.globals.update(
     percent=percent, MACROS=MACROS, ACTIVITY_TYPES=ACTIVITY_TYPES, MEAL_SLOTS=SLOTS, asset=asset,

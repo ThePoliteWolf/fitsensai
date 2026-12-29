@@ -8,6 +8,7 @@
   root.removeAttribute('data-initial');
   const exercises = new Map(catalog.map(ex => [ex.id, ex]));
   const voice = $('#request-workout');
+  const model = root.dataset.model;
   const content = $('#w-content');
   const dialog = $('#w-dialog');
   const panel = $('#w-panel');
@@ -180,7 +181,7 @@
     try {
       const text = $('#workout-text').value.trim();
       if (!text) throw new Error('Enter a workout description first.');
-      const result = await request('interpret', {mode, text}, 'Reading your request…');
+      const result = await request('interpret', {mode, text}, model + ' is reading your request…');
       if (mode === 'plan') {
         await generate(result, [], text);
       } else {
@@ -256,7 +257,8 @@
   }
 
   async function generate(preferences, previous = [], description = '') {
-    const result = await request('plan', {preferences, previous}, 'Finding your workout…');
+    const result = await request('plan', {preferences, previous},
+      preferences.groups.length ? 'Preparing your strength plan…' : 'Preparing your cardio routine…');
     planDescription = description;
     plan = result.plan;
     savedId = result.id;
@@ -297,7 +299,7 @@
       ${warmupSection([...plan.moves.map(m => exercises.get(m.id).group), ...(cardio ? ['Cardio'] : [])])}
       ${hasStrength ? '<div class="w-row"><h2>Exercises</h2>'+button('vary','↻ New variation')+'</div>' : ''}
       ${plan.moves.map((m,i)=> row(m.id, 'detail:'+i, setInfo(m)+' · '+m.rest+'s rest')).join('')}
-      ${hasStrength ? muted(esc(p.equipment)+' · Tap an exercise for the form guide or to swap it.') : ''}
+      ${hasStrength ? muted(esc(p.equipment)+(savedId ? ' · Saved routine' : ' · Strength plan by '+esc(model))+'. Tap an exercise for the form guide or to swap it.') : ''}
       ${cardio ? '<div class="w-row"><h2>'+(hasStrength ? 'Cardio finisher' : 'Cardio')+'</h2>'+(mixable ? button('vary','↻ New variation') : '')+'</div>'+cardioRows(cardio) : ''}
       ${button('post','Log this workout','btn-primary')}
       ${button(savedId?'saved':'save',savedId?'View saved routines':'Save routine','w-link')}
@@ -388,7 +390,7 @@
       stopAudio();
       return;
     }
-    status.textContent = 'Loading audio…';
+    status.textContent = 'Preparing spoken form cues…';
     label.textContent = 'Stop audio';
     audio.src = '/workouts/cue/'+speakingId+'/'+language;
     const finish = message => {
@@ -397,7 +399,9 @@
       status.textContent = message;
     };
     audio.onended = () => finish('');
-    audio.play().then(() => { status.textContent = 'Playing form cues'; })
+    audio.play().then(() => {
+      status.textContent = language === 'en-IN' ? 'Voice by Bulbul v4' : 'Sarvam Translate · Voice by Bulbul v4';
+    })
       .catch(error => { if (error.name !== 'AbortError') finish('Couldn’t play this cue. Try again.'); });
   }
 

@@ -36,7 +36,7 @@
               hx-disabled-elt="find button" hx-sync="this:drop" class="group">
           <button class="btn-primary">
             <span class="inline-flex items-center gap-2 group-[.htmx-request]:hidden">{{ icon("sparkle") }} Get meal ideas</span>
-            <span class="hidden group-[.htmx-request]:inline" role="status">Finding meal ideas…</span>
+            <span class="hidden group-[.htmx-request]:inline" role="status">{{ sarvam_model }} is ranking meal ideas…</span>
           </button>
         </form>
         <div id="coach-error">{% if error %}{% with message=error %}{% include "_message.html" %}{% endwith %}{% endif %}</div>

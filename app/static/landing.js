@@ -12,6 +12,7 @@
     plus.disabled = count === 10;
     // One plate of paneer and one katori of dal stay fixed.
     totals[0].textContent = 344 + 164 + 107 * count;
+    document.getElementById('sample-kcal').textContent = totals[0].textContent;
     totals[1].textContent = (43 + 3.5 * count) + ' g';
     totals[2].textContent = (30 + 21 * count) + ' g';
     totals[3].textContent = (24 + count) + ' g';

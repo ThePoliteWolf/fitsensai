@@ -90,10 +90,12 @@
     const task = new AbortController();
     pending = task;
     error.textContent = '';
-    setBusy(mode === 'meal' ? 'Identifying food and estimating portions…' : 'Reading the nutrition table…');
+    setBusy('Preparing photo…');
     try {
       const image = await new Promise(resolve => preview.toBlob(resolve, 'image/jpeg', 0.88));
       if (!image) throw new Error('Choose another photo and try again.');
+      if (task.signal.aborted) return;
+      setBusy(mode === 'meal' ? 'Analysing your meal with Sarvam AI…' : 'Reading the label with Sarvam Document AI…');
       const day = composer.elements.day.value;
       const response = await fetch('/scan/' + mode + '?day=' + encodeURIComponent(day), {
         method: 'POST', body: image, signal: task.signal

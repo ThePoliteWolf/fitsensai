@@ -25,10 +25,10 @@ def _login_page(request: Request, settings: Settings, error: str | None = None, 
     return templates.TemplateResponse(request, "login.html", context, status_code=status)
 
 
-def _start_session(request: Request, user_id: int) -> RedirectResponse:
+def _start_session(request: Request, user_id: int, *, voice: bool = False) -> RedirectResponse:
     request.session.clear()  # never reuse a pre-login session (prevents session fixation)
     request.session["user_id"] = user_id
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/#meal-field" if voice else "/", status_code=303)
 
 
 def _site(request: Request, settings: Settings) -> str:
@@ -80,7 +80,8 @@ def google_callback(
 
 
 @router.post("/auth/guest")
-def guest_start(request: Request, session: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+def guest_start(request: Request, session: Session = Depends(get_db), settings: Settings = Depends(get_settings),
+                voice: bool = False):
     if not settings.guests_enabled:
         return _login_page(request, settings, "Guest visits are switched off on this server.", status=404)
     # Browsers say which site a form came from. Refusing other sites stops a page elsewhere from quietly
@@ -88,11 +89,14 @@ def guest_start(request: Request, session: Session = Depends(get_db), settings: 
     origin = request.headers.get("origin")
     if origin is not None and origin != _site(request, settings):
         return _login_page(request, settings, "That request didn't come from this site. Please try again.", status=403)
+    # A visitor may already have signed in from another tab since opening the tour.
+    if voice and "user_id" in request.session:
+        return RedirectResponse("/#meal-field", status_code=303)
     try:
         user = users.start_guest(session, settings)
     except users.SignInDenied as exc:
         return _login_page(request, settings, str(exc), status=503)
-    return _start_session(request, user.id)
+    return _start_session(request, user.id, voice=voice)
 
 
 @dev_router.post("/dev/login")
