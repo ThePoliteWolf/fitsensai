@@ -35,7 +35,7 @@ svg {
 img { display: block; width: 100%; height: auto; }
 button:disabled { opacity: .4; cursor: default; }
 .wrap { max-width: 1490px; margin: auto; padding-inline: var(--pad); }
-.row,.spread,.btn,.brand,.pill,.buttons,.tag { display: flex; align-items: center; gap: 12px; }
+.row,.spread,.btn,.brand,.pill,.tag { display: flex; align-items: center; gap: 12px; }
 .spread { justify-content: space-between; }
 .top {
   position: relative;
@@ -85,11 +85,7 @@ nav a:hover,footer a:hover { color: var(--mint); }
 }
 .google:hover { background: #f1ecff; }
 .google svg { width: 19px; height: 19px; stroke: none; }
-.google .short-label { display: none; }
-@media (max-width: 990px) {
-  header .google .full-label { display: none; }
-  header .google .short-label { display: inline; }
-}
+.explore svg { transform: rotate(90deg); color: var(--lilac); }
 .auth-message, #sign-in {
   margin-top: 16px;
   padding: 15px 18px;
@@ -118,8 +114,6 @@ nav a:hover,footer a:hover { color: var(--mint); }
 #faq form { margin-top: 16px; }
 .primary { background: #e3d8ff; color: #1c1034; box-shadow: 0 4px 28px #8c55ff35; }
 .primary:hover { background: #fff; }
-.secondary { color: #ddd8ed; padding-inline: 14px; }
-.secondary svg { color: #b596ff; transform: rotate(90deg); }
 
 /* Hero and dashboard preview */
 .hero {
@@ -160,8 +154,12 @@ h1 span,h2 em {
   max-width: 460px;
   letter-spacing: -.02em;
 }
-.buttons { margin-top: 35px; gap: 15px; }
-.sub { color: var(--mute); font-size: 13px; line-height: 1.6; margin-top: 17px; }
+.buttons { display: grid; gap: 12px; width: min(100%, 320px); margin-top: 30px; }
+.buttons .btn { width: 100%; min-height: 52px; font-size: 16px; gap: 10px; }
+.buttons .guest { color: #eee9ff; border: 1px solid #cdbfff66; background: #c2a4fd0d; }
+.buttons .guest:hover { background: #c2a4fd20; border-color: var(--lilac); }
+.guest svg { color: var(--lilac); }
+.sub { color: var(--mute); font-size: 13px; line-height: 1.5; text-align: center; }
 .art {
   position: relative;
   isolation: isolate;
@@ -430,7 +428,6 @@ footer .spread { flex-wrap: wrap; }
   .hero .tag { font-size: 11px; letter-spacing: .055em; }
   .hero { min-height: 0; }
   .btn { font-size: 14px; padding-inline: 17px; }
-  .buttons { gap: 3px; flex-wrap: wrap; }
   .small { padding: 0 15px; }
   .facts div { font-size: 14px; }
   .facts strong { font-size: 23px; }
@@ -450,14 +447,13 @@ footer .spread { flex-wrap: wrap; }
   .brand svg { width: 34px; height: 34px; border-radius: 10px; }
   .hero,.pair,#faq { grid-template-columns: 1fr; gap: 0; }
   .hero { padding-block: 52px 56px; text-align: center; }
-  .hero .tag,.buttons { justify-content: center; }
+  .hero .tag { justify-content: center; }
   .tag { font-size: 11px; }
   .hero h1 { font-size: clamp(41px,11.9vw,80px); margin: 15px 0 18px; }
   .lead,.pair .lead { margin-inline: auto; font-size: clamp(16px,3.8vw,19px); max-width: 485px; }
-  .buttons { margin-top: 24px; gap: 6px; flex-wrap: wrap; }
+  .buttons { margin: 24px auto 0; }
   .btn { min-height: 49px; }
   .small { min-height: 40px; }
-  .secondary { padding-inline: 8px; }
   .art { margin-top: 54px; width: min(98%,500px); }
   .note { font-size: clamp(10px,2.55vw,14px); }
   .mealnote { left: -3.5%; padding: .65em; bottom: 12%; }
@@ -491,19 +487,17 @@ footer .spread { flex-wrap: wrap; }
 @media (max-width: 415px) {
   .hero .tag { font-size: 10px; letter-spacing: .04em; gap: 7px; }
   .hero .wave { gap: 1.5px; }
-  .buttons .btn { padding-inline: 12px; font-size: 13px; gap: 5px; }
-  .buttons .secondary { padding-inline: 4px; }
 }
 @media (max-width: 340px) {
   .hero .wave { display: none; }
 }
 @media (max-width: 375px) {
+  .explore .app-name { display: none; }
   .voice-tour summary { gap: 7px; font-size: 15px; }
   .voice-tour summary small { font-size: 12px; }
   .voice-tour details p, .voice-tour .btn { margin-left: 28px; }
   .btn { padding-inline: 12px; font-size: 13px; gap: 5px; }
   .hero h1 { font-size: 11.8vw; }
-  .buttons { gap: 3px; }
   .mealnote figure { display: none; }
   .move .row svg { display: none; }
   .fooddata { padding: 14px; }

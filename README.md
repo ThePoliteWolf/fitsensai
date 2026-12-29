@@ -12,7 +12,7 @@ FitSensAI helps you log Indian meals, plan workouts and track progress toward yo
 
 Visit the [public tour](https://fitsensai.onrender.com/) to adjust a sample meal, rotate three exercise guides and explore example meals in 11 languages. These demos run in the browser without a microphone, an account or AI calls. Signed-in visitors go straight to their dashboard.
 
-Choose **Try voice logging** on the front page for a temporary guest visit. For a full guest dashboard, choose **Try it as a guest** under Questions. Use the Google button at the top to sign in and keep your history.
+Choose **Try as a guest** below **Sign in with Google** to open the dashboard for a temporary visit. Sign in with Google to keep your history. The **Try voice logging** shortcut in the Sarvam walkthrough takes guests straight to the meal recorder.
 
 1. **Describe lunch.** On **Today**, tap **Record meal** and say “Maine lunch mein do roti, ek katori dal aur ek glass chaas liya.” Pause for two seconds. To skip the microphone, choose **Type meal**, enter the same sentence and tap **Review macros**.
 2. **Check the portions.** Change the roti quantity from 2 to 1 and watch the calorie and macro estimates update. Use **Edit details** to correct individual values. Tap **Add to log** and check the daily totals on **Today**.

@@ -44,7 +44,7 @@ def make_client(tmp_path, google: FakeGoogle, **overrides) -> TestClient:
 
 
 def start_sign_in(client: TestClient) -> str:
-    """Press 'Continue with Google'; returns the state our server sent to Google."""
+    """Press 'Sign in with Google'; returns the state our server sent to Google."""
     response = client.get("/auth/google")
     assert response.status_code == 302
     return parse_qs(urlparse(response.headers["location"]).query)["state"][0]
@@ -71,7 +71,10 @@ def test_sign_in_is_part_of_the_public_tour(web):
     for path in ("/", "/login"):
         html = web.get(path).text
         assert 'data-page="landing"' in html
-        assert 'href="/auth/google"' in html and "Continue with Google" in html
+        hero = html.split('<section class="hero"', 1)[1].split("</section>", 1)[0]
+        assert 'href="/auth/google"' in hero and "Sign in with Google" in hero
+        assert hero.index("/auth/google") < hero.index('action="/auth/guest"')
+        assert "Try as a guest" in hero and "Try voice logging" not in hero
         assert "/dev/login" not in html
 
 
