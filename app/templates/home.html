@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% set page = "home" %}
 {% from "_ui.html" import icon, language_names, theme_toggle %}
+{% from "_ui.html" import workout_url with context %}
 {% block extra_head %}<link rel="stylesheet" href="{{ asset('workouts.css') }}">
 <script src="{{ asset('meal-scans.js') }}" defer></script>{% endblock %}
 {% block content %}
@@ -60,16 +61,14 @@
 {% endif %}
 
 <div class="daily-actions">
-{% if day == today %}
 <section class="workout-banner" aria-labelledby="workout-title">
-  <span>Today’s workout</span>
-  <h2 id="workout-title">What are we training?</h2>
+  <span>{{ "Today’s workout" if day == today else day.strftime("Workout · %d %b") }}</span>
+  <h2 id="workout-title">{{ "What are we training?" if day == today else "What did you train?" }}</h2>
   <p class="wide-only">Choose a muscle group or plan by voice.</p>
-  <div><a href="/workouts">Plan workout {{ icon("sparkle") }}</a>
-    <a href="/workouts?quick">Quick log</a></div>
-  <a class="wide-only browse-link" href="/workouts?library">Browse exercises {{ icon("chevron", "h-4 w-4 -rotate-90") }}</a>
+  <div><a href="{{ workout_url() }}">Plan workout {{ icon("sparkle") }}</a>
+    <a href="{{ workout_url('quick') }}">Quick log</a></div>
+  <a class="wide-only browse-link" href="{{ workout_url('library') }}">Browse exercises {{ icon("chevron", "h-4 w-4 -rotate-90") }}</a>
 </section>
-{% endif %}
 
 <section aria-label="Log food" class="daily-food">
   <form id="composer" hx-post="/parse" hx-target="#review-body" hx-swap="innerHTML"

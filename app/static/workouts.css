@@ -16,6 +16,7 @@
 @media (width < 768px) { .w-focused .fit-nav{display:none} }
 #w-content,.w-stack,.w-actions,#request-workout{display:flex;flex-direction:column;gap:14px}
 #w-content:empty{display:none}
+.w-day{display:flex;align-items:center;gap:7px;width:fit-content;margin:8px 0 14px;padding:8px 12px;border-radius:12px;background:var(--w-tone);color:var(--w-link);font-size:14px;font-weight:650}
 #workouts [hidden]{display:none!important}
 #w-content,#w-planner{margin-top:14px}
 #w-content,#w-planner,.w-stack{min-width:0}

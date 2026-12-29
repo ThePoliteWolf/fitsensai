@@ -8,18 +8,24 @@
 <script src="{{ asset('workouts.js') }}" defer></script>
 {% endblock %}
 {% block content %}
-<div id="workouts" data-model="{{ sarvam_model }}" data-initial="{{ data | tojson | forceescape }}">
+{% set home = "/" if day == today else "/?day=" ~ day %}
+<div id="workouts" data-day="{{ day }}" data-model="{{ sarvam_model }}" data-initial="{{ data | tojson | forceescape }}">
   <header class="w-row">
-    <a class="btn-icon" id="w-back" href="/" aria-label="Back">{{ icon("back") }}</a>
+    <a class="btn-icon" id="w-back" href="{{ home }}" aria-label="Back">{{ icon("back") }}</a>
     <strong id="w-title">AI workout planner</strong>
     {{ theme_toggle() }}
   </header>
+  {% if day != today %}
+    <a class="w-day" href="{{ home }}">
+      {{ icon("calendar", "h-4 w-4") }} <time datetime="{{ day }}">{{ day.strftime("%a, %d %b %Y") }}</time>
+    </a>
+  {% endif %}
   <div id="w-error" role="alert" hidden></div>
   <div id="w-status" role="status" hidden></div>
   <div id="w-content"></div>
   <form id="request-workout" class="w-voice" hidden>
     <h2 id="voice-label">Plan by voice</h2>
-    <p class="voice-example wide-only">“Aaj chest aur triceps, full gym, 30 minutes.”</p>
+    <p class="voice-example wide-only">“Chest aur triceps, full gym, 30 minutes.”</p>
     <div class="w-row">
       <button type="button" data-workout-mic data-model="{{ voice_model }}" disabled>
         <span id="record-mic">{{ icon("mic") }}</span><span id="record-stop" hidden>■</span>
@@ -32,7 +38,7 @@
     <p id="record-status" role="status"></p>
     <div id="w-type" class="w-stack" hidden>
       <label for="workout-text">Workout description</label>
-      <textarea class="field" rows="2" id="workout-text" maxlength="500" placeholder="Aaj chest aur triceps, full gym, 30 minutes" required></textarea>
+      <textarea class="field" rows="2" id="workout-text" maxlength="500" placeholder="Chest aur triceps, full gym, 30 minutes" required></textarea>
       <button type="submit" data-send>Show exercises</button>
     </div>
   </form>

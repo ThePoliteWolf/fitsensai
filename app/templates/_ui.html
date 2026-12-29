@@ -7,6 +7,11 @@
   {%- endfor -%}
 {%- endmacro %}
 
+{% macro workout_url(view="") -%}
+  {%- set past = page in ("home", "workouts") and day != today -%}
+  /workouts{% if view %}?{{ view }}{% endif %}{% if past %}{{ "&" if view else "?" }}day={{ day }}{% endif %}
+{%- endmacro %}
+
 {% macro icon(name, cls="h-5 w-5") %}
 <svg class="{{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

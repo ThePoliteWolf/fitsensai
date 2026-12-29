@@ -9,6 +9,7 @@
   const exercises = new Map(catalog.map(ex => [ex.id, ex]));
   const voice = $('#request-workout');
   const model = root.dataset.model;
+  const home = $('#w-back').getAttribute('href');
   const content = $('#w-content');
   const dialog = $('#w-dialog');
   const panel = $('#w-panel');
@@ -76,7 +77,7 @@
       $('#cue-status').textContent = '';
     }
   }
-  function page(key, title, html, back = '/') {
+  function page(key, title, html, back = home) {
     voice.hidden = true;
     root.append(voice);
     dialog.close();
@@ -134,7 +135,7 @@
 
   function planner(description = '') {
     page('planner', 'AI workout planner', '');
-    mountVoice($('#w-plan-voice'), 'Aaj chest aur triceps, full gym, 30 minutes');
+    mountVoice($('#w-plan-voice'), 'Chest aur triceps, full gym, 30 minutes');
     if (description) {
       $('#workout-text').value = description;
       showText(true);
@@ -451,7 +452,7 @@
       ${muted(draft.sessionOnly && !draft.moves.length ? 'Your session can be logged without individual exercises.' : 'Only checked exercises will be logged.')}
       </div>
       ${actions(button('submitLog',draft.id?'Update activity':'Save workout','btn-primary'))}
-    `, draft.id?'#summary':draft.quick?'/':'#review');
+    `, draft.id?'#summary':draft.quick?home:'#review');
     if (draft.quick) mountVoice($('#log-voice'), '3 sets of 10 bench presses, 2 sets of 12 curls, 25 minutes');
     displayRows();
     updateBurn();
@@ -517,7 +518,8 @@
     for(const field of all('#burn, [data-index]:enabled, [data-interval]')) if(!field.reportValidity()) return;
     // Drop activities set to 0 minutes, i.e. skipped on the day.
     const cardio = cardioTime ? {effort:draft.cardio.effort, intervals:draft.cardio.intervals.filter(block => block.minutes > 0)} : null;
-    const result = await request('log'+(draft.id?'?activity='+draft.id:''),{
+    const target = draft.id ? {activity: draft.id} : {day: root.dataset.day};
+    const result = await request('log?' + new URLSearchParams(target),{
       name:draft.name,minutes:draft.minutes,training:draft.training,calories:draft.calories,cardio,moves,token:draft.token
     },'Saving…');
     location.replace('/workouts?activity='+result.id);

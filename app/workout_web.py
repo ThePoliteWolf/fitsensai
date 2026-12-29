@@ -2,6 +2,7 @@
 import threading
 from collections import OrderedDict
 from dataclasses import asdict
+from datetime import date
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy import select
@@ -41,13 +42,22 @@ def activity_for(session: Session, owner: str, activity_id: int):
     return activity
 
 
+def workout_day(day: date | None, today: date) -> date:
+    if day and day > today:
+        raise HTTPException(422, "You can't log exercise in the future.")
+    return day or today
+
+
 @router.get("")
 def page(request: Request, user: User = Depends(current_user), session: Session = Depends(get_db),
-         activity: int | None = None):
+         activity: int | None = None, day: date | None = None, settings: Settings = Depends(get_settings)):
+    today = settings.today()
+    day = workout_day(day, today)
     entries = [{"id": row.id, "plan": row.plan} for row in routines(session, user.owner)]
     log = None
     if activity is not None:
         a = activity_for(session, user.owner, activity)
+        day = a.day
         log = dict(id=a.id, day=a.day.isoformat(), name=a.workout.name, moves=a.workout.moves,
                    minutes=a.minutes, calories=a.calories if a.workout.manual_calories else None,
                    burned=a.calories, token=a.workout.token, training=a.workout.training,
@@ -60,7 +70,7 @@ def page(request: Request, user: User = Depends(current_user), session: Session 
                 weight=activities.body_weight(session, user.owner), equipment=equipment)
     return templates.TemplateResponse(request, "workouts.html", {
         "data": data, "groups": GROUPS, "levels": workouts.LEVELS, "durations": workouts.DURATIONS,
-        "languages": SPOKEN,
+        "languages": SPOKEN, "day": day, "today": today,
     }, headers=PRIVATE)
 
 
@@ -121,15 +131,17 @@ def delete_routine(routine_id: int, user: User = Depends(current_user), session:
 
 
 @router.post("/log")
-def log_workout(body: workouts.Completed, activity: int | None = None, user: User = Depends(current_user),
+def log_workout(body: workouts.Completed, activity: int | None = None, day: date | None = None,
+                user: User = Depends(current_user),
                 session: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    day = workout_day(day, settings.today())
     # A retry of a completed save returns its original activity. Editing requires the owner and activity ID.
     if activity is not None:
         row = activity_for(session, user.owner, activity)
         if row.workout.token != body.token:
             raise HTTPException(409, "Reopen the workout before editing.")
     else:
-        row = Activity(owner=user.owner, kind="gym", day=settings.today(), workout=WorkoutLog(token=body.token))
+        row = Activity(owner=user.owner, kind="gym", day=day, workout=WorkoutLog(token=body.token))
         session.add(row)
     workout = row.workout
     training = body.training or workout.training or workouts.DEFAULT_TRAINING
