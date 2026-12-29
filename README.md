@@ -4,15 +4,25 @@
 
 **[Open the live FitSensAI app](https://fitsensai.onrender.com/)**
 
-FitSensAI helps you track meals, activity and progress toward your nutrition goals. Describe an Indian meal in English or your own language, typed or spoken, using familiar portions like a roti, a katori or a glass.
+FitSensAI helps you log Indian meals, plan workouts and track progress toward your nutrition goals. Describe a meal in familiar portions like a roti, a katori or a glass, or take a photo of your plate or a nutrition label.
 
 **Works in English and 10 Indian languages:** Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi and Odia. [See a real run in all ten](#languages).
 
-For example, enter **“2 roti, 1 katori dal tadka and a glass of lassi.”** FitSensAI estimates calories, protein, carbs and fat for each item. Adjust the portions or numbers, then choose **Add to log** to update your daily totals. Select **Remember my numbers** to reuse your estimate the next time you log that food.
+## Try FitSensAI as a guest
+
+Open the [live app](https://fitsensai.onrender.com/) and choose **Try it as a guest**. The guest session is temporary. Sign in with Google if you want to keep a history.
+
+1. **Describe lunch.** On **Today**, tap **Record meal** and say “Maine lunch mein do roti, ek katori dal aur ek glass chaas liya.” Pause for two seconds. To skip the microphone, choose **Type meal**, enter the same sentence and tap **Review macros**.
+2. **Check the portions.** Change the roti quantity from 2 to 1 and watch the calorie and macro estimates update. Use **Edit details** to correct individual values. Tap **Add to log** and check the daily totals on **Today**.
+3. **Explore a workout.** Open **Workout → Browse all**, search for “bench press” and select **Dumbbell bench press**. Drag to rotate the 3D guide. Pick a language and tap **Hear form** to listen to the instructions.
+
+To build a full routine, [plan a workout](#plan-or-log-a-workout) by voice or muscle group. To try the camera, [scan a meal or nutrition label](#scan-a-meal-or-nutrition-label).
+
+## Log a meal by voice
 
 With Sarvam configured, tap **Record meal**, describe your food, then pause for about two seconds. Supported browsers detect the pause locally and send the recording for transcription. You can also tap **Stop & review** at any time, especially in noisy places. Recordings are limited to 30 seconds and require microphone access on HTTPS or localhost.
 
-Review the Saaras transcript and macro estimates. Choose **Edit description** to correct the text and get new estimates, or **Add to log** to save.
+Review the Saaras transcript and the estimated calories, protein, carbs and fat for each item. Choose **Edit description** to correct the text and get new estimates. To reuse a corrected estimate, open **Edit details** and select **Use these numbers for this food next time** before you tap **Add to log**.
 
 FitSensAI answers out loud in the language you spoke. Choose **Hear it** to replay the answer. To turn off spoken replies, open **Voice & languages** and uncheck **Reply out loud**.
 
