@@ -299,6 +299,7 @@ const TALK_BACK_FAILED = 'Couldn’t play the reply. Tap Hear it to try again.';
 const talkBackAudio = new Audio();
 const talkBackToggle = $('[data-talk-back-toggle]');
 const replyLanguageField = $('[data-reply-language]');
+let activeReply = null;
 
 const talkBackWanted = () => Boolean(talkBackToggle?.checked);
 const setTalkBackStatus = (message) => {
@@ -312,17 +313,33 @@ function unlockTalkBack() {
   talkBackAudio.play().catch(() => {}); // only the permission matters, not the silence
 }
 
+function finishTalkBack(message = '') {
+  if (!activeReply) return;
+  const { button } = activeReply;
+  activeReply = null;
+  $('[data-reply-play]', button).hidden = false;
+  $('[data-reply-stop]', button).hidden = true;
+  setTalkBackStatus(message);
+}
+
 function stopTalkBack() {
   talkBackAudio.pause();
   talkBackAudio.removeAttribute('src');
-  setTalkBackStatus('');
+  talkBackAudio.load(); // Cancel a pending media request as well as playback.
+  finishTalkBack();
 }
 
 function playTalkBack(button) {
+  // A tap can stop this attempt even before the first audio arrives.
+  const attempt = { button };
+  activeReply = attempt;
+  $('[data-reply-play]', button).hidden = true;
+  $('[data-reply-stop]', button).hidden = false;
   setTalkBackStatus('Preparing your spoken reply…');
   talkBackAudio.src = button.dataset.talkBack;
-  talkBackAudio.play().catch((error) => { // AbortError just means something else started or stopped it
-    if (error.name === 'NotAllowedError') setTalkBackStatus('Tap Hear it to listen.');
+  talkBackAudio.play().catch((error) => {
+    if (activeReply !== attempt || talkBackAudio.error) return; // Media errors are handled below.
+    finishTalkBack(error.name === 'NotAllowedError' ? 'Tap Hear it to listen.' : TALK_BACK_FAILED);
   });
 }
 
@@ -332,16 +349,18 @@ async function explainTalkBackFailure(url) {
 }
 
 talkBackAudio.addEventListener('playing', () => {
-  if (talkBackAudio.getAttribute('src')?.startsWith('/talk-back/')) {
+  if (activeReply && !talkBackAudio.paused) {
     setTalkBackStatus($('[data-talk-back-status]')?.dataset.playing || 'Playing your reply');
   }
 });
-talkBackAudio.addEventListener('ended', () => setTalkBackStatus(''));
+talkBackAudio.addEventListener('ended', () => {
+  if (talkBackAudio.ended) finishTalkBack();
+});
 talkBackAudio.addEventListener('error', async () => {
-  const url = talkBackAudio.getAttribute('src');
-  if (!url?.startsWith('/talk-back/')) return; // the silence, or stopped on purpose
-  const message = await explainTalkBackFailure(url);
-  if (talkBackAudio.getAttribute('src') === url) setTalkBackStatus(message);
+  const attempt = activeReply;
+  if (!attempt || !talkBackAudio.error) return;
+  const message = await explainTalkBackFailure(attempt.button.dataset.talkBack);
+  if (activeReply === attempt) finishTalkBack(message);
 });
 
 if (talkBackToggle) {
@@ -360,6 +379,7 @@ $('#text')?.addEventListener('input', (event) => {
 });
 document.addEventListener('htmx:afterSwap', function (event) {
   if (event.detail.target.id !== 'review-body') return;
+  if (activeReply) stopTalkBack();
   const title = $('[data-description-title]', event.detail.target);
   if (title && mealTranscript && $('[name="raw_text"]', event.detail.target)?.value === mealTranscript) {
     title.textContent = $('#record-meal').dataset.model + ' transcript';
@@ -369,7 +389,9 @@ document.addEventListener('htmx:afterSwap', function (event) {
 });
 document.addEventListener('click', function (event) {
   const button = event.target.closest('[data-talk-back]');
-  if (button) playTalkBack(button);
+  if (!button) return;
+  if (activeReply) stopTalkBack();
+  else playTalkBack(button);
 });
 $('#review')?.addEventListener('close', stopTalkBack);
 

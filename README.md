@@ -30,6 +30,8 @@ Guests start with illustrative targets of 2,000 kcal, 120 g protein, 245 g carbs
 
 With Sarvam configured, tap **Record meal**, describe your food, then pause for about two seconds. Supported browsers detect the pause locally and send the recording for transcription. You can also tap **Stop & review** at any time, especially in noisy places. Recordings are limited to 30 seconds and require microphone access on HTTPS or localhost.
 
+Tap **Stop audio** while the spoken summary is loading or playing to silence just this reply. Tap **Hear it** to replay it from the beginning. To turn off automatic replies for future recordings, open **Voice & languages** and uncheck **Reply out loud**.
+
 Review the Saaras transcript and the estimated calories, protein, carbs and fat for each item. Choose **Edit description** to correct the text and get new estimates. To reuse a corrected estimate, open **Edit details** and select **Use these numbers for this food next time** before you tap **Add to log**.
 
 FitSensAI answers out loud in the language you spoke. Choose **Hear it** to replay the answer. To turn off spoken replies, open **Voice & languages** and uncheck **Reply out loud**.

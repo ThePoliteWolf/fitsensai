@@ -132,6 +132,8 @@ def test_a_spoken_meal_comes_back_with_a_reply_to_hear(browser, today):
     assert re.search(r'<button type="button" class="btn-secondary min-h-11" data-talk-back="/talk-back/[\w-]{16}" '
                      r'aria-describedby="talk-back-status">', sheet)
     assert 'id="talk-back-status" role="status"' in sheet
+    assert re.search(r'<span data-reply-play [^>]*>.*?Hear it</span>', sheet, re.S)
+    assert re.search(r'<span data-reply-stop hidden [^>]*>.*?Stop audio</span>', sheet, re.S)
 
 
 @pytest.mark.parametrize("reply_language", ["", "fr-FR", "gu", "unknown"])
