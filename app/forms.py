@@ -53,9 +53,17 @@ class StatsForm(BaseModel):
 def stats_from_form(form: FormData) -> BodyStats:
     """Height can arrive as cm, or as feet + inches (converted here)."""
     data = dict(form.items())
+    focus = data.get("focus")
+    if focus == "maintain" or (focus == "muscle" and not data.get("target_weight_kg")):
+        data["target_weight_kg"] = data.get("weight_kg")
     if not data.get("height_cm") and data.get("height_ft"):
         data["height_cm"] = feet_inches_to_cm(float(data["height_ft"]), float(data.get("height_in") or 0))
-    return BodyStats(**StatsForm(**data).model_dump())
+    stats = BodyStats(**StatsForm(**data).model_dump())
+    if focus == "lose" and stats.target_weight_kg >= stats.weight_kg:
+        raise ValueError("For weight loss, enter a goal weight below your current weight.")
+    if focus == "muscle" and stats.target_weight_kg < stats.weight_kg:
+        raise ValueError("For this plan, leave goal weight blank or enter your current weight or higher.")
+    return stats
 
 
 class TargetsForm(BaseModel):

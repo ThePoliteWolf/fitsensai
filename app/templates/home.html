@@ -55,6 +55,10 @@
 
 {% include "_hero.html" %}
 
+{% if welcome %}
+  {% include "_welcome.html" %}
+{% endif %}
+
 <div class="daily-actions">
 {% if day == today %}
 <section class="workout-banner" aria-labelledby="workout-title">

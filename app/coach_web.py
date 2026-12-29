@@ -23,7 +23,7 @@ def get_coach_asker(settings: Settings = Depends(get_settings)) -> AskLLM:
 def _context(user: User, session: Session, settings: Settings) -> dict:
     today = settings.today()
     diet = coach.get_diet(session, user.owner)
-    goal = services.get_goal(session, user.owner)
+    goal = services.daily_goal(session, user)
     # One day of saved meals. Use the same calorie target as today's home screen.
     logged = services.totals_for(services.meals_for_day(session, user.owner, today))
     remaining = None
@@ -31,6 +31,7 @@ def _context(user: User, session: Session, settings: Settings) -> dict:
         adjustment = carryover.carryover_for_day(session, user.owner, goal, today)
         remaining = coach.daily_budget(goal, goal.calories - adjustment, logged)
     return {
+        "goal": goal,
         "diet": diet,
         "diet_label": coach.DIET_LABELS.get(diet),
         "diet_options": coach.DIET_LABELS.items(),

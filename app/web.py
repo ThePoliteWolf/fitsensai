@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
-from app import activities, carryover, meal_scans, meal_slots, reactions, services, talk_back
+from app import activities, carryover, coach, meal_scans, meal_slots, reactions, services, talk_back
 from app.auth import landing_page
 from app.config import Settings
 from app.deps import current_user, get_ai_limiter, get_ask_llm, get_db, get_settings, get_talk_back
@@ -26,6 +26,7 @@ router = APIRouter(dependencies=[Depends(current_user)])
 USUAL_CHIPS = 6
 RECORDING_SIZE_LIMIT = 8 * 1024 * 1024
 FUTURE_MEAL = "Meals can't be logged for a future day."
+FOCUSES = {"lose": "Lose weight", "muscle": "Build muscle", "maintain": "Maintain weight"}
 
 
 def _home_url(day: date) -> str:
@@ -57,11 +58,11 @@ def _carry(session: Session, owner: str, goal: Goal | None, day: date, today: da
     return carryover.carryover_for_day(session, owner, goal, day) if day == today else 0
 
 
-def _calories_left_after(session: Session, owner: str, today: date, items: list[ParsedItem]) -> float | None:
+def _calories_left_after(session: Session, goal: Goal | None, today: date, items: list[ParsedItem]) -> float | None:
     """What the home ring will show once `items` are added today, or None without a goal."""
-    goal = services.get_goal(session, owner)
     if goal is None:
         return None
+    owner = goal.owner
     eaten = services.totals_for(services.meals_for_day(session, owner, today)).calories
     return goal.calories - _carry(session, owner, goal, today, today) - eaten - sum(item.calories for item in items)
 
@@ -86,15 +87,21 @@ def home(
     day = min(day or today, today)  # no logging into the future
     owner = user.owner
     meals = services.meals_for_day(session, owner, day)
-    goal = services.get_goal(session, owner)
+    goal = services.daily_goal(session, user)
     carry = _carry(session, owner, goal, day, today)
     calorie_target = goal.calories - carry if goal else None
     reaction = None
     if saved.isdigit():  # set by the redirect straight after "Add to log"
         roast = reactions.roast_enabled(session, owner)
-        reaction = reactions.reaction_for_saved_meal(meals, int(saved), goal, roast, calorie_target)
+        # Don't praise or criticise someone for crossing an example target.
+        if goal and goal.is_sample:
+            reaction = reactions.reaction_for_saved_meal(meals, int(saved), None, roast)
+        else:
+            reaction = reactions.reaction_for_saved_meal(meals, int(saved), goal, roast, calorie_target)
     context = {
         "user": user,
+        "welcome": request.session.pop("welcome", False) and goal is None and not user.is_guest and day == today,
+        "focuses": FOCUSES,
         "day": day,
         "today": today,
         "title": _day_title(day, today),
@@ -183,8 +190,10 @@ def parse(
     today = settings.today()
     reply_url = None
     if language := BY_SARVAM_CODE.get(reply_language):
-        left = _calories_left_after(session, user.owner, today, items) if day == today else None
-        reply = replies.add(user.owner, talk_back.describe(items, left), language)
+        goal = services.daily_goal(session, user) if day == today else None
+        left = _calories_left_after(session, goal, today, items)
+        summary = talk_back.describe(items, left, sample=bool(goal and goal.is_sample))
+        reply = replies.add(user.owner, summary, language)
         reply_url = f"/talk-back/{reply.token}"  # the audio is only made when the browser asks for it
     return _review(request, day, settings, items, text, reply_url=reply_url, language=language)
 
@@ -276,9 +285,15 @@ def remove_meal(meal_id: int, day: date = Form(), user: User = Depends(current_u
 
 
 @router.get("/goals", response_class=HTMLResponse)
-def goals_page(request: Request, user: User = Depends(current_user), session: Session = Depends(get_db)):
-    goal = services.get_goal(session, user.owner)
-    return templates.TemplateResponse(request, "goals.html", {"goal": goal, "targets": goal, "stats": goal})
+def goals_page(request: Request, focus: str = "", user: User = Depends(current_user), session: Session = Depends(get_db)):
+    goal = services.daily_goal(session, user)
+    # Sample numbers explain the dashboard but should never be submitted as personal defaults.
+    personal = goal if goal and not goal.is_sample else None
+    return templates.TemplateResponse(request, "goals.html", {
+        "goal": goal, "targets": personal, "stats": personal,
+        "focus": focus if focus in FOCUSES else "", "focuses": FOCUSES,
+        "diet_options": coach.DIET_LABELS.items(), "diet": coach.get_diet(session, user.owner),
+    }, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/goals/calculate", response_class=HTMLResponse)
@@ -287,19 +302,24 @@ async def goals_calculate(request: Request):
     try:
         stats = stats_from_form(form)
     except ValueError as exc:
-        return templates.TemplateResponse(request, "_message.html", {"message": f"Check your details: {exc}"})
+        return templates.TemplateResponse(request, "_message.html", {"message": f"Check your details: {exc}"},
+                                          headers={"HX-Retarget": "#calc-error"})
     targets = calculate_targets(stats)
     return templates.TemplateResponse(
         request, "_goal_targets.html", {"targets": targets, "stats": stats, "calculated": True})
 
 
 @router.post("/goals/save", response_class=HTMLResponse)
-async def goals_save(request: Request, user: User = Depends(current_user), session: Session = Depends(get_db)):
+async def goals_save(request: Request, user: User = Depends(current_user), session: Session = Depends(get_db),
+                     diet: coach.Diet | None = Form(None)):
     form = await request.form()
     try:
         targets = targets_from_form(form)
         stats = stats_from_form(form) if form.get("weight_kg") else None
     except ValueError as exc:
         return templates.TemplateResponse(request, "_message.html", {"message": f"Can't save: {exc}"})
+    if diet:
+        # Commit the optional preference and reviewed targets together.
+        coach.set_diet(session, user.owner, diet, commit=False)
     services.save_goal(session, user.owner, targets, stats)
     return Response(status_code=204, headers={"HX-Redirect": "/"})

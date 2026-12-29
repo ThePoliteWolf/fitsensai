@@ -1,0 +1,18 @@
+{% from "_ui.html" import icon %}
+<dialog id="welcome" aria-labelledby="welcome-title" aria-describedby="welcome-copy">
+  <div class="welcome-intro">
+    <span>{{ icon("pulse") }} FitSensAI</span>
+    <h2 id="welcome-title">Welcome{% if name and "@" not in name %}, <bdi>{{ name.split()[0] }}</bdi>{% endif %}!</h2>
+    <p id="welcome-copy">Set daily calorie and macro goals to track your meals and get meal ideas that fit your day.</p>
+  </div>
+  <div class="welcome-options">
+    <h3>What’s your goal?</h3>
+    {% for key, label in focuses.items() %}
+      <a href="/goals?focus={{ key }}">
+        {{ icon({"lose": "flame", "muscle": "workout", "maintain": "target"}[key]) }}
+        {{ label }} {{ icon("arrow") }}
+      </a>
+    {% endfor %}
+    <form method="dialog"><button type="submit">Skip for now</button></form>
+  </div>
+</dialog>

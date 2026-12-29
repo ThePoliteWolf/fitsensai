@@ -43,7 +43,7 @@ def _spoken_list(phrases: Sequence[str]) -> str:
     return phrases[0] if len(phrases) == 1 else f"{', '.join(phrases[:-1])} and {phrases[-1]}"
 
 
-def describe(items: Sequence[ParsedItem], calories_left: float | None) -> str:
+def describe(items: Sequence[ParsedItem], calories_left: float | None, *, sample: bool = False) -> str:
     """What the app says about an estimate, in English.
 
     `calories_left` is what today's target leaves once this meal is added (negative when it goes past the target), or
@@ -53,7 +53,13 @@ def describe(items: Sequence[ParsedItem], calories_left: float | None) -> str:
     sentences = [f"I heard {_spoken_list([_amount(item) for item in items])}.", f"That's about {total:,} calories."]
     if calories_left is not None:
         left = round(calories_left)
-        if left > 0:
+        if sample:
+            if left == 0:
+                sentences.append("That matches the sample target.")
+            else:
+                direction = "below" if left > 0 else "above"
+                sentences.append(f"That puts the day's total {abs(left):,} calories {direction} the sample target.")
+        elif left > 0:
             sentences.append(f"After this, you'll have {left:,} calories left today.")
         elif left == 0:
             sentences.append("That's exactly today's target.")

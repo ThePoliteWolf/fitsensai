@@ -13,6 +13,16 @@
 
 const $ = (selector, root = document) => root.querySelector(selector);
 
+// Only rendered on the first dashboard after account creation. Close before
+// navigation so Back from the calculator doesn't reopen a cached dialog.
+const welcome = $('#welcome');
+if (welcome?.showModal) {
+  welcome.addEventListener('click', event => {
+    if (event.target === welcome || event.target.closest('a')) welcome.close();
+  });
+  welcome.showModal();
+}
+
 // --- 1. Draft --------------------------------------------------------------
 // Survives errors, refreshes, and being bounced to the login page.
 const DRAFT_KEY = 'fitsensai-draft';
@@ -192,7 +202,22 @@ document.addEventListener('htmx:sendError', function (event) {
   showRequestError(event, "Can't reach the server. Check your connection. Your text is still here.");
 });
 
-// --- Goals page: show only the height unit in use --------------------------
+// --- Goals page ------------------------------------------------------------
+const goalFocus = $('select[name="focus"]');
+function updateGoalInputs() {
+  const maintain = goalFocus.value === 'maintain';
+  const muscle = goalFocus.value === 'muscle';
+  const weight = $('[data-goal-weight]');
+  weight.hidden = maintain;
+  $('input', weight).disabled = maintain;
+  $('input', weight).required = !maintain && !muscle;
+  $('[data-pace]').hidden = maintain;
+  $('[data-muscle-help]').hidden = !muscle;
+}
+if (goalFocus) {
+  goalFocus.addEventListener('change', updateGoalInputs);
+  updateGoalInputs();
+}
 document.addEventListener('change', function (event) {
   if (!event.target.matches('[name="height_unit"]')) return;
   document.querySelectorAll('[data-height-panel]').forEach(function (panel) {
@@ -204,7 +229,10 @@ document.addEventListener('change', function (event) {
 
 // Bring freshly calculated goals into view.
 document.addEventListener('htmx:afterSwap', function (event) {
-  if (event.detail.target.id === 'targets') event.detail.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (event.detail.target.id !== 'targets') return;
+  $('#goal-error').replaceChildren();
+  $('#calc-error').replaceChildren();
+  event.detail.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 
 // --- 5. Meals list ----------------------------------------------------------

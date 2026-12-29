@@ -44,7 +44,7 @@ def carryovers_for_days(base_kcal: float, kcal_by_day: Sequence[float], floor_kc
 
 def carryover_for_day(session: Session, owner: str, goal: Goal | None, day: date) -> int:
     """kcal taken off `day`'s target because of what was eaten the day before (0 if off, or no goal)."""
-    if goal is None or not carryover_enabled(session, owner):
+    if goal is None or goal.is_sample or not carryover_enabled(session, owner):
         return 0
     ((_, yesterday),) = services.calories_by_day(session, owner, end=day - timedelta(days=1), days=1)
     return carryover_kcal(goal.calories, yesterday, safe_floor(goal))

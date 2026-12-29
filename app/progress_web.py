@@ -25,7 +25,7 @@ def _page(
     error: str | None = None, entered: dict[str, str] | None = None, status: int = 200,
 ):
     owner, today = user.owner, settings.today()
-    goal = services.get_goal(session, owner)
+    goal = services.daily_goal(session, user)
     latest = weights.latest_weight(session, owner)
     history = weights.weights_since(session, owner, today - timedelta(days=WEIGHT_CHART_DAYS))
     context = {
@@ -45,7 +45,7 @@ def _page(
         daily = full[1:]
         carries = (
             carryover.carryovers_for_days(goal.calories, [kcal for _, kcal in full], carryover.safe_floor(goal))
-            if carryover.carryover_enabled(session, owner) else None
+            if not goal.is_sample and carryover.carryover_enabled(session, owner) else None
         )
         context["assessment"] = progress.assess(
             goal.calories,

@@ -33,9 +33,11 @@ def landing_page(request: Request, settings: Settings, error: str | None = None,
     )
 
 
-def _start_session(request: Request, user_id: int, *, voice: bool = False) -> RedirectResponse:
+def _start_session(request: Request, user_id: int, *, voice: bool = False, welcome: bool = False) -> RedirectResponse:
     request.session.clear()  # never reuse a pre-login session (prevents session fixation)
     request.session["user_id"] = user_id
+    if welcome:
+        request.session["welcome"] = True
     return RedirectResponse("/#meal-field" if voice else "/", status_code=303)
 
 
@@ -84,7 +86,7 @@ def google_callback(
         user = users.sign_in(session, settings, profile)
     except (LoginError, users.SignInDenied) as exc:
         return landing_page(request, settings, str(exc), status=403 if isinstance(exc, users.SignInDenied) else 502)
-    return _start_session(request, user.id)
+    return _start_session(request, user.id, welcome=user.first_sign_in)
 
 
 @router.post("/auth/guest")
@@ -123,7 +125,7 @@ def dev_login(
         user = users.sign_in(session, settings, profile)
     except users.SignInDenied as exc:
         return landing_page(request, settings, str(exc), status=403)
-    return _start_session(request, user.id)
+    return _start_session(request, user.id, welcome=user.first_sign_in)
 
 
 @router.post("/logout")

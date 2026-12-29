@@ -23,7 +23,7 @@ def recap_page(
     settings: Settings = Depends(get_settings),
 ):
     owner = user.owner
-    goal = services.get_goal(session, owner)
+    goal = services.daily_goal(session, user)
     context = {"user": user, "goal": goal}
     if goal:
         end = settings.today() - timedelta(days=1)  # today isn't finished, so it would look too low

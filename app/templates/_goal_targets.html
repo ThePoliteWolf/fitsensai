@@ -1,5 +1,5 @@
 {# Editable targets. Shown prefilled after "Calculate" and for saved goals. #}
-<form hx-post="/goals/save" hx-target="#goal-error" hx-swap="innerHTML" class="space-y-4">
+<div class="space-y-4">
   {% if calculated %}
     <p class="rounded-2xl bg-brand-50 p-3 text-sm font-medium text-brand-800 ring-1 ring-brand-600/10 dark:bg-brand-500/10 dark:text-brand-300">
       Here's your estimate. Tweak anything, then save.
@@ -37,6 +37,4 @@
     {% endfor %}
   </div>
 
-  <div id="goal-error" aria-live="polite"></div>
-  <button class="btn-primary">Save goals</button>
-</form>
+</div>

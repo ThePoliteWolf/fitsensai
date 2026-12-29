@@ -56,7 +56,9 @@
     {% endfor %}
   </dl>
 
-  {% if not has_goal %}
+  {% if goal and goal.is_sample %}
+    {% include "_sample_goals.html" %}
+  {% elif not has_goal %}
     <p class="mt-4 text-center text-sm">
       <a href="/goals" class="font-medium text-brand-700 underline decoration-brand-300 underline-offset-4 dark:text-brand-400">Set your daily goals</a>
       to see what's left.

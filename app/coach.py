@@ -27,12 +27,13 @@ def get_diet(session: Session, owner: str) -> str | None:
     return preference.diet if preference and preference.diet in DIET_ALLOWED else None
 
 
-def set_diet(session: Session, owner: str, diet: Diet) -> None:
+def set_diet(session: Session, owner: str, diet: Diet, *, commit: bool = True) -> None:
     # Keep other settings intact even when a first-time choice is saved twice.
     insert = postgres_insert if session.get_bind().dialect.name == "postgresql" else sqlite_insert
     statement = insert(Preference).values(owner=owner, diet=diet)
     session.execute(statement.on_conflict_do_update(index_elements=[Preference.owner], set_={"diet": diet}))
-    session.commit()
+    if commit:
+        session.commit()
 
 
 @dataclass(frozen=True)

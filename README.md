@@ -20,6 +20,12 @@ Choose **Try as a guest** below **Sign in with Google** to open the dashboard fo
 
 To build a full routine, [plan a workout](#plan-or-log-a-workout) by voice or muscle group. To try the camera, [scan a meal or nutrition label](#scan-a-meal-or-nutrition-label).
 
+## Set daily goals
+
+On your first sign-in, choose **Lose weight**, **Build muscle** or **Maintain weight**. Review the calculator’s estimates or enter your own targets, optionally choose a meal preference, then select **Save goals**. **Skip for now** opens the dashboard. You can always return to **Daily goals**.
+
+Guests start with illustrative targets of 2,000 kcal, 120 g protein, 245 g carbs and 60 g fat. These examples are not personalised. Choose **Personalise my goals** to replace them for the rest of the guest visit.
+
 ## Log a meal by voice
 
 With Sarvam configured, tap **Record meal**, describe your food, then pause for about two seconds. Supported browsers detect the pause locally and send the recording for transcription. You can also tap **Stop & review** at any time, especially in noisy places. Recordings are limited to 30 seconds and require microphone access on HTTPS or localhost.

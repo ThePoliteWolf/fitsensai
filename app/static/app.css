@@ -172,3 +172,64 @@ summary::-webkit-details-marker { display: none; }
 #scan-sheet .btn-secondary { font-size: 14px; padding-inline: 8px; }
 #scan-sheet button:disabled { opacity: .6; }
 #scan-status { font-size: 12px; }
+
+/* A first visit starts with one choice. The dashboard stays available behind it. */
+body:has(#welcome[open]) { overflow: hidden; }
+#welcome {
+  margin: auto;
+  width: min(420px, 92vw);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  background: #fff;
+  color: #1a1634;
+  box-shadow: 0 22px 85px #08052055;
+}
+.dark #welcome { background: #171c31; color: #faf8ff; }
+#welcome::backdrop { background: #07082495; backdrop-filter: blur(5px); }
+.welcome-intro {
+  color: white;
+  background: linear-gradient(105deg,#1f1248 8%,#331c65e8 55%,#25143f63),
+              linear-gradient(0deg,#281654,transparent 82%), #211637 url("training.webp") right top / cover;
+  padding: 24px;
+}
+.welcome-intro > span { display: flex; align-items: center; gap: 7px; color: #decaff; font-size: 14px; font-weight: 750; }
+.welcome-intro h2 { margin: 16px 0 6px; font-size: 28px; letter-spacing: -.04em; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.welcome-intro p { font-size: 14px; line-height: 1.55; color: #f4eeff; max-width: 32ch; }
+.welcome-options { display: grid; gap: 10px; padding: 20px 22px 10px; }
+.welcome-options h3 { font-size: 18px; font-weight: 750; margin-bottom: 4px; }
+.welcome-options a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 15px;
+  border: 1px solid #997be64d;
+  font-weight: 650;
+  background: #9265ed0c;
+}
+.welcome-options a:hover, .welcome-options a:focus-visible { background: #9265ed20; border-color: #9772ef; }
+.welcome-options svg { color: #7342cb; }
+.dark .welcome-options svg { color: #c6a6ff; }
+.welcome-options svg:last-child { margin-left: auto; }
+.welcome-options button { width: 100%; min-height: 44px; font-weight: 600; font-size: 14px; }
+.sample-goals {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #8459e313;
+  font-size: 13px;
+  margin-top: 14px;
+  color: #533493;
+}
+.dark .sample-goals { color: #d7c4ff; background: #a27df220; }
+.sample-goals a { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+#goal-error:empty, #calc-error:empty { display: none; }
+[data-goal-weight][hidden] ~ div { grid-column: 1 / -1; }
+#save-goals input[type="number"] { min-width: 0; }

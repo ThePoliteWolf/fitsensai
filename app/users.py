@@ -57,6 +57,7 @@ def sign_in(session: Session, settings: Settings, profile: GoogleProfile) -> Use
         raise SignInDenied("This app is invite-only, and that email isn't on the list.")
 
     user = session.scalar(select(User).where(User.google_sub == profile.sub))
+    created = user is None
     if user is None:
         if session.scalar(select(User).where(User.email == email)) is not None:
             raise SignInDenied("An account with that email already exists. Ask the app owner for help.")
@@ -69,6 +70,7 @@ def sign_in(session: Session, settings: Settings, profile: GoogleProfile) -> Use
         user.email = email  # people can change their Google address
         user.name = profile.name or user.name
     user.last_login_at = datetime.now(UTC)
+    user.first_sign_in = created
 
     if settings.admin_email and email == normalize_email(settings.admin_email):
         adopt_legacy_data(session, user)

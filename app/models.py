@@ -22,6 +22,8 @@ class User(Base):
 
     __tablename__ = "users"
 
+    first_sign_in = False  # Transient, set only while handling the sign-in that created this account.
+
     id: Mapped[int] = mapped_column(primary_key=True)
     google_sub: Mapped[str] = mapped_column(unique=True)  # Google's permanent id for the account
     email: Mapped[str] = mapped_column(unique=True)  # always lowercase
@@ -52,6 +54,8 @@ class Goal(Base):
     """Daily targets (one row per owner), plus the body stats they came from."""
 
     __tablename__ = "goals"
+
+    is_sample = False  # Only true on the unsaved example used for a guest visit.
 
     id: Mapped[int] = mapped_column(primary_key=True)
     owner: Mapped[str] = mapped_column(unique=True)

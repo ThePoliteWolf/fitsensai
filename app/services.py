@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Goal, Meal, MealItem, SavedFood
+from app.models import Goal, Meal, MealItem, SavedFood, User
 from app.parser import ParsedItem
 from app.targets import BodyStats, Targets
 
@@ -154,6 +154,14 @@ def calories_by_slot(session: Session, owner: str, start: date, end: date) -> di
 
 def get_goal(session: Session, owner: str) -> Goal | None:
     return session.scalar(select(Goal).where(Goal.owner == owner))
+
+
+def daily_goal(session: Session, user: User) -> Goal | None:
+    """Guest examples never enter the database or supply body stats for workout estimates."""
+    goal = get_goal(session, user.owner)
+    if goal is None and user.is_guest:
+        return Goal(owner=user.owner, calories=2000, protein_g=120, carbs_g=245, fat_g=60, is_sample=True)
+    return goal
 
 
 def save_goal(session: Session, owner: str, targets: Targets, stats: BodyStats | None = None) -> Goal:

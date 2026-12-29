@@ -85,6 +85,10 @@ def test_full_sign_in_creates_the_account_and_logs_in(web, google):
     home = web.get("/")
     assert home.status_code == 200
     assert "priya@gmail.com" in home.text.lower()  # avatar label carries the (lowercased) email
+    assert 'id="welcome"' in home.text and "<bdi>Priya</bdi>" in home.text
+    web.post("/logout")
+    finish_sign_in(web, start_sign_in(web))
+    assert 'id="welcome"' not in web.get("/").text
 
 
 def test_google_is_sent_the_public_https_callback_not_a_guessed_one(web, google):

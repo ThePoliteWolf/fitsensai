@@ -14,16 +14,29 @@
 <section class="card space-y-5" aria-labelledby="about-title">
   <div>
     <h2 id="about-title" class="text-lg font-semibold">About you</h2>
-    <p class="text-sm text-slate-500 dark:text-slate-400">I'll estimate your daily targets from these.</p>
+    <p class="text-sm text-slate-500 dark:text-slate-400">Calculate an estimate or <a class="underline" href="#targets-title">enter your own targets</a>.</p>
+    {% if goal and goal.is_sample %}
+      <p class="sample-goals">Your dashboard uses sample goals. Save your own for this guest visit.</p>
+    {% endif %}
   </div>
 
   <form hx-post="/goals/calculate" hx-target="#targets" class="space-y-5">
+    {% if focus or not targets %}
+      <label class="block"><span class="label">What’s your goal?</span>
+        <select class="field" name="focus">
+          <option value="">Use my goal weight</option>
+          {% for key, label in focuses.items() %}
+            <option value="{{ key }}" {{ "selected" if focus == key }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    {% endif %}
     <div class="grid grid-cols-2 gap-3">
       <label class="block"><span class="label">Weight (kg)</span>
         <input name="weight_kg" type="number" step="any" min="25" max="400" required inputmode="decimal"
                value="{{ stats.weight_kg | num if stats and stats.weight_kg else '' }}" class="field"></label>
-      <label class="block"><span class="label">Goal weight (kg)</span>
-        <input name="target_weight_kg" type="number" step="any" min="25" max="400" required inputmode="decimal"
+      <label class="block" data-goal-weight {% if focus == "maintain" %}hidden{% endif %}><span class="label">Goal weight (kg)</span>
+        <input name="target_weight_kg" type="number" step="any" min="25" max="400" {% if focus == "maintain" %}disabled{% elif focus != "muscle" %}required{% endif %} inputmode="decimal"
                value="{{ stats.target_weight_kg | num if stats and stats.target_weight_kg else '' }}" class="field"></label>
       <label class="block"><span class="label">Age</span>
         <input name="age" type="number" min="15" max="100" required inputmode="numeric"
@@ -34,6 +47,7 @@
       </div>
     </div>
 
+    <p class="text-sm text-slate-600 dark:text-slate-300" data-muscle-help {% if focus != "muscle" %}hidden{% endif %}>Leave goal weight blank to maintain your weight, or enter a higher weight to plan for a gain.</p>
     <div>
       <div class="mb-1.5 flex items-center justify-between gap-3">
         <span class="label !mb-0">Height</span>
@@ -61,13 +75,14 @@
       </select>
     </div>
 
-    <div>
+    <div data-pace {% if focus == "maintain" %}hidden{% endif %}>
       <span class="label">Pace (if your goal weight is different)</span>
       {{ segmented("pace_kg_per_week", [(0.25, "Gentle"), (0.5, "Steady"), (0.75, "Fast")],
                    stats.pace_kg_per_week if stats and stats.pace_kg_per_week else 0.5) }}
       <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Gentle 0.25 &middot; Steady 0.5 &middot; Fast 0.75 kg per week</p>
     </div>
 
+    <div id="calc-error" aria-live="polite"></div>
     <button class="btn-primary">Calculate my targets</button>
   </form>
 </section>
@@ -77,7 +92,16 @@
     <h2 id="targets-title" class="text-lg font-semibold">Your daily targets</h2>
     <p class="text-sm text-slate-500 dark:text-slate-400">Fine-tune any number. After a few weeks, adjust to match how your weight actually moves.</p>
   </div>
-  <div id="targets" aria-live="polite">{% include "_goal_targets.html" %}</div>
+  <form id="save-goals" hx-post="/goals/save" hx-target="#goal-error" hx-swap="innerHTML" class="space-y-4">
+    <div id="targets" aria-live="polite">{% include "_goal_targets.html" %}</div>
+    <fieldset class="space-y-2">
+      <legend class="label">Meal preference (optional)</legend>
+      {{ segmented("diet", diet_options, diet) }}
+      <p class="text-xs text-slate-500 dark:text-slate-400">Used for meal suggestions. You can change this in Account.</p>
+    </fieldset>
+    <div id="goal-error" aria-live="polite"></div>
+    <button class="btn-primary" type="submit">Save goals</button>
+  </form>
   <p class="text-xs text-slate-500 dark:text-slate-400">Estimates only (Mifflin-St Jeor), not medical advice.</p>
 </section>
 {% endblock %}
