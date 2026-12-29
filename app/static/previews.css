@@ -1,0 +1,60 @@
+/* Screenshots are ordinary image links when the dialog isn't available. */
+#screen-viewer :is(header, footer), .preview-link span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#screen-viewer button { display: grid; place-items: center; }
+#previews {
+  padding: clamp(38px, 6vh, 72px) 0 32px;
+  text-align: center;
+  border-top: 1px solid var(--edge);
+  background: radial-gradient(ellipse at 50% 100%, #271a50, transparent 75%);
+}
+#preview-title { font-weight: 800; letter-spacing: -.05em; font-size: clamp(30px, 3vw, 46px); }
+#previews > p { color: var(--mute); font-size: 15px; padding: 8px 24px 0; text-wrap: balance; }
+.preview-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 1260px;
+  margin: 28px auto 18px;
+  gap: clamp(16px, 2vw, 30px);
+  padding: 8px 4vw 16px;
+}
+.preview-link { cursor: zoom-in; border-radius: 26px; }
+.preview-link img {
+  width: 100%;
+  border: 5px solid #34304b;
+  border-radius: 26px;
+  box-shadow: 0 12px 34px #0004;
+}
+.preview-link:hover img { border-color: #9774ed; }
+.preview-link span { margin: 15px 5px 0; font-weight: 650; letter-spacing: -.02em; }
+.preview-link svg { color: #c7aeff; }
+@media (max-width: 860px) {
+  .preview-list { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 5vw; padding-inline: 5vw; scrollbar-color: #81749c transparent; }
+  .preview-link { flex: 0 0 min(70vw, 30svh, 290px); min-width: 192px; scroll-snap-align: start; }
+  .preview-link:last-child { scroll-snap-align: end; }
+}
+body:has(#screen-viewer[open]) { overflow: hidden; }
+#screen-viewer {
+  width: min(94vw, 420px);
+  max-width: 94vw;
+  max-height: 96dvh;
+  margin: auto;
+  padding: 0;
+  background: #15152a;
+  border: 1px solid var(--edge);
+  color: white;
+  border-radius: 22px;
+}
+#screen-viewer::backdrop { background: #040412db; backdrop-filter: blur(8px); }
+#screen-viewer > div { padding: 4px 10px; }
+#screen-viewer img { margin: 0 auto; max-height: calc(96dvh - 115px); width: auto; max-width: 100%; object-fit: contain; border-radius: 15px; }
+#screen-viewer header { height: auto; padding-left: 10px; border: none; }
+#screen-viewer h2 { margin: 0; font-size: 17px; }
+#screen-viewer footer { border: none; padding: 0; font-size: 13px; color: var(--mute); }
+#screen-viewer button { width: 46px; height: 46px; border-radius: 50%; color: #e0cbff; }
+#screen-viewer button:hover { background: #ffffff12; }
+#screen-viewer button:focus-visible { outline-offset: -4px; }
+#screen-viewer [data-step="1"] svg { transform: rotate(180deg); }

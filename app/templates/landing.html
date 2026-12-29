@@ -2,8 +2,20 @@
 {% macro brand() -%}
   <a href="#home" class="brand">{{ icon("pulse") }}<span>FitSens<b>AI</b></span></a>
 {%- endmacro %}
-{% macro open_app() -%}
-  <a class="btn primary" href="/login">Open FitSensAI {{ icon("arrow") }}</a>
+{% macro sign_in() -%}
+  {% if google %}
+    <a class="btn google" href="/auth/google" aria-label="Continue with Google">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>
+      <span class="full-label">Continue with Google</span><span class="short-label">Sign in</span>
+    </a>
+  {% elif dev %}
+    <a class="btn small" href="#sign-in">Sign in {{ icon("arrow") }}</a>
+  {% endif %}
 {%- endmacro %}
 {% macro try_voice() -%}
   {% if guest_hours %}
@@ -11,7 +23,7 @@
       <button class="btn primary" type="submit">{{ icon("mic") }} Try voice logging</button>
     </form>
   {% else %}
-    {{ open_app() }}
+    {{ sign_in() }}
   {% endif %}
 {%- endmacro %}
 <!doctype html>
@@ -19,11 +31,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0d0c1b">
+  <meta name="theme-color" data-fixed content="#0d0c1b">
   <title>FitSensAI · Your Personal Health Companion</title>
   <meta name="description" content="Log Indian meals and plan workouts by voice with Sarvam AI. Hear your meal summary in English or {{ INDIAN_LANGUAGES | length }} Indian languages.">
   {% include "_install.html" %}
+  <script src="{{ asset('theme.js') }}"></script>
   <link rel="stylesheet" href="{{ asset('landing.css') }}">
+  <link rel="stylesheet" href="{{ asset('previews.css') }}">
+  <script src="{{ asset('previews.js') }}" defer></script>
   <script src="{{ asset('landing.js') }}" data-player="{{ asset('exercises-3d/player.js') }}" defer></script>
 </head>
 <body data-page="landing">
@@ -37,8 +52,20 @@
           <a href="#languages">Languages</a>
           <a href="#faq">FAQ</a>
         </nav>
-        <a class="btn small" href="/login">Sign in {{ icon("arrow") }}</a>
+        {{ sign_in() }}
       </header>
+      {% if notice %}<p class="auth-message" role="status">{{ notice }}</p>{% endif %}
+      {% if error %}<p class="auth-message" role="alert">{{ error }}</p>{% endif %}
+      {% if dev %}
+        <form method="post" action="/dev/login" id="sign-in" tabindex="-1">
+          <label for="email">Local development login</label>
+          <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
+          <button class="btn primary">Dev login</button>
+          <a href="#home" aria-label="Close sign-in">{{ icon("x") }}</a>
+        </form>
+      {% elif not google and not guest_hours %}
+        <p class="auth-message" role="status">Sign-in isn't set up on this server yet.</p>
+      {% endif %}
       <section class="hero" aria-labelledby="headline">
         <div>
           <div class="tag">
@@ -165,23 +192,28 @@
       <blockquote aria-live="polite" id="words" lang="{{ INDIAN_LANGUAGES[0].html }}">“{{ sample_meals[INDIAN_LANGUAGES[0].name] }}”</blockquote>
       <div class="langs" role="group" aria-label="Meal examples">
         {% for language in INDIAN_LANGUAGES %}
-          <button aria-pressed="{{ 'true' if loop.first else 'false' }}" data-quote="{{ sample_meals[language.name] }}" data-code="{{ language.html }}">{{ language.name }}</button>
+          <button aria-pressed="{{ 'true' if loop.first else 'false' }}" data-quote="{{ sample_meals[language.name] }}" data-code="{{ language.html }}"><span lang="{{ language.html }}">{{ language.native }}</span> · {{ language.name }}</button>
         {% endfor %}
         <button aria-pressed="false" data-quote="A bowl of dal, two rotis and a glass of chaas" data-code="en">English</button>
       </div>
     </section>
 
+    {% include "_previews.html" %}
+
     <section class="pair wrap" id="faq">
       <div>
         <div class="tag">Before you begin</div>
         <h2>Questions?</h2>
-        {{ open_app() }}
+        {{ sign_in() }}
       </div>
       <div>
         <details open>
           <summary>Can I try it without a Google account?</summary>
           {% if guest_hours %}
-            <p>Yes. Open FitSensAI and choose “Try it as a guest.” Guest data is deleted after {{ guest_hours }} {{ "hour" if guest_hours == 1 else "hours" }}. Sign in with Google to keep a longer history.</p>
+            <p>Yes. Guest data is deleted after {{ guest_hours }} {{ "hour" if guest_hours == 1 else "hours" }}.{% if google %} Sign in with Google to keep your history.{% endif %}</p>
+            <form action="/auth/guest" method="post">
+              <button class="btn small">Try it as a guest {{ icon("arrow") }}</button>
+            </form>
           {% else %}
             <p>You can explore the demos on this page without signing in. Guest visits are currently unavailable.</p>
           {% endif %}
@@ -206,7 +238,7 @@
       {{ brand() }}
       <span>Your Personal Health Companion.</span>
       <a href="{{ asset('exercises-3d/LICENSES.txt') }}">3D credits</a>
-      <a href="/login">Open the app ↗</a>
+      <a href="#home">Back to top ↑</a>
     </div>
   </footer>
 </body>

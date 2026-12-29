@@ -20,7 +20,7 @@
     const dark = isDark(choice);
     root.classList.toggle('dark', dark);
     root.dataset.theme = choice;
-    const meta = document.querySelector('meta[name="theme-color"]');
+    const meta = document.querySelector('meta[name="theme-color"]:not([data-fixed])');
     if (meta) meta.content = THEME_COLORS[dark ? 'dark' : 'light'];
     document.querySelectorAll('[data-theme-set]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.themeSet === choice));

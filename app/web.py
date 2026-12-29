@@ -9,11 +9,11 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from app import activities, carryover, meal_scans, meal_slots, reactions, services, talk_back
+from app.auth import landing_page
 from app.config import Settings
 from app.deps import current_user, get_ai_limiter, get_ask_llm, get_db, get_settings, get_talk_back
-from app.exercises import MOTIONS
 from app.forms import items_from_form, stats_from_form, targets_from_form
-from app.languages import BY_SARVAM_CODE, SAMPLE_MEALS, Language
+from app.languages import BY_SARVAM_CODE, Language
 from app.llm import TranscriptionError, make_sarvam_asker, transcribe_with_sarvam
 from app.models import Goal, User
 from app.parser import MEAL_TEXT_LIMIT, MEAL_TEXT_TOO_LONG, AskLLM, ParsedItem, ParseError, parse_meal
@@ -79,11 +79,7 @@ def home(
     headers = {"Cache-Control": "private, no-store", "Vary": "Cookie"}
     dashboard_request = day is not None or saved or request.headers.get("HX-Request")
     if "user_id" not in request.session and not dashboard_request:
-        return templates.TemplateResponse(request, "landing.html", {
-            "guest_hours": settings.guest_hours if settings.guests_enabled else None,
-            "sample_meals": SAMPLE_MEALS,
-            "motions": MOTIONS,
-        }, headers=headers)
+        return landing_page(request, settings)
 
     user = current_user(request, session, settings)
     today = settings.today()

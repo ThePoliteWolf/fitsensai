@@ -1,0 +1,31 @@
+<section id="previews" aria-labelledby="preview-title" tabindex="-1">
+  <h2 id="preview-title">Inside FitSensAI</h2>
+  <p>Explore the app with sample data. Select a screen to enlarge it.</p>
+  <div class="preview-list">
+    {% for file, title, alt in [
+      ("squat", "3D squat guide", "Barbell front squat with the quads highlighted and controls for comparing form."),
+      ("log", "Meal log", "Paneer tikka, dal and roti with calories and macros for each food."),
+      ("press", "3D bench press", "Dumbbell bench press with the chest highlighted and a form cue."),
+      ("daily", "Daily totals", "Daily calorie ring and progress towards protein, carbohydrate and fat targets.")
+    ] %}
+      {% set src = asset('previews/' ~ file ~ '.webp') %}
+      <a href="{{ src }}" class="preview-link">
+        <img src="{{ src }}" alt="{{ alt }}" width="780" height="1688" loading="lazy" decoding="async">
+        <span>{{ title }} {{ icon("expand") }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+<dialog id="screen-viewer" aria-labelledby="screen-title">
+  <div>
+    <header><h2 id="screen-title" aria-live="polite"></h2>
+      <form method="dialog"><button aria-label="Close preview" autofocus>{{ icon("x") }}</button></form>
+    </header>
+    <img alt="" width="780" height="1688">
+    <footer>
+      <button data-step="-1" aria-label="Previous screenshot">{{ icon("back") }}</button>
+      <span></span>
+      <button data-step="1" aria-label="Next screenshot">{{ icon("back") }}</button>
+    </footer>
+  </div>
+</dialog>

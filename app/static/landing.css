@@ -74,6 +74,48 @@ nav a:hover,footer a:hover { color: var(--mint); }
 .small { border: 1px solid #ffffff3b; background: #ffffff08; min-height: 43px; font-size: 14px; padding: 0 21px; }
 .small:hover { background: #ffffff14; }
 .small svg { width: 17px; transform: rotate(-45deg); }
+.google {
+  background: white;
+  color: #181928;
+  gap: 10px;
+  min-height: 44px;
+  padding-inline: 18px;
+  font-size: 14px;
+  width: fit-content;
+}
+.google:hover { background: #f1ecff; }
+.google svg { width: 19px; height: 19px; stroke: none; }
+.google .short-label { display: none; }
+@media (max-width: 990px) {
+  header .google .full-label { display: none; }
+  header .google .short-label { display: inline; }
+}
+.auth-message, #sign-in {
+  margin-top: 16px;
+  padding: 15px 18px;
+  border-radius: 16px;
+  background: #292141;
+  color: #f8f6ff;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.auth-message[role="alert"] { background: #501936; color: #ffe0ea; }
+#sign-in { display: none; flex-wrap: wrap; gap: 12px; align-items: center; }
+#sign-in:target { display: flex; }
+#sign-in input {
+  flex: 1 1 210px;
+  min-width: 0;
+  border: 1px solid #ffffff50;
+  background: #131225;
+  color: white;
+  border-radius: 10px;
+  padding: 10px;
+  font: inherit;
+  font-size: 16px;
+}
+#sign-in .btn { min-height: 44px; }
+#sign-in a { display: grid; place-items: center; width: 44px; height: 44px; }
+#faq form { margin-top: 16px; }
 .primary { background: #e3d8ff; color: #1c1034; box-shadow: 0 4px 28px #8c55ff35; }
 .primary:hover { background: #fff; }
 .secondary { color: #ddd8ed; padding-inline: 14px; }
@@ -363,7 +405,7 @@ blockquote svg { color: #bb9aff; width: 27px; height: 27px; }
   letter-spacing: -.02em;
   color: #e2d5ff;
 }
-#faq .primary { width: fit-content; }
+#faq .btn { width: fit-content; }
 #faq { border-top: 1px solid var(--edge); align-items: start; grid-template-columns: .73fr 1.27fr; }
 details { border-bottom: 1px solid var(--edge); padding: 20px 0; }
 summary {
@@ -444,7 +486,6 @@ footer .spread { flex-wrap: wrap; }
   #faq { gap: 18px; }
   summary { font-size: 17px; }
   footer .spread { justify-content: center; gap: 24px; }
-  #faq .primary { display: none; }
 }
 
 @media (max-width: 415px) {

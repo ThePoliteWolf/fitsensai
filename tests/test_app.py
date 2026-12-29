@@ -8,7 +8,8 @@ from tests.helpers import HTMX, item_form
 def test_tour_is_public_but_daily_logs_require_login(client):
     tour = client.get("/")
     assert tour.status_code == 200 and 'data-page="landing"' in tour.text
-    assert 'href="/login"' in tour.text and 'data-page="home"' not in tour.text
+    assert 'action="/auth/guest"' in tour.text and 'data-page="home"' not in tour.text
+    assert 'href="/login"' not in tour.text
     response = client.get("/?day=2026-01-05")
     assert response.status_code == 303
     assert response.headers["location"] == "/login"

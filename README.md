@@ -12,7 +12,7 @@ FitSensAI helps you log Indian meals, plan workouts and track progress toward yo
 
 Visit the [public tour](https://fitsensai.onrender.com/) to adjust a sample meal, rotate three exercise guides and explore example meals in 11 languages. These demos run in the browser without a microphone, an account or AI calls. Signed-in visitors go straight to their dashboard.
 
-Choose **Open FitSensAI** or go to [sign in](https://fitsensai.onrender.com/login) and choose **Try it as a guest**. The guest session is temporary. Sign in with Google if you want to keep a history.
+Choose **Try voice logging** on the front page for a temporary guest visit. For a full guest dashboard, choose **Try it as a guest** under Questions. Use the Google button at the top to sign in and keep your history.
 
 1. **Describe lunch.** On **Today**, tap **Record meal** and say “Maine lunch mein do roti, ek katori dal aur ek glass chaas liya.” Pause for two seconds. To skip the microphone, choose **Type meal**, enter the same sentence and tap **Review macros**.
 2. **Check the portions.** Change the roti quantity from 2 to 1 and watch the calorie and macro estimates update. Use **Edit details** to correct individual values. Tap **Add to log** and check the daily totals on **Today**.
@@ -137,7 +137,7 @@ In `.env`, set `SESSION_SECRET` to a random value and fill in `SARVAM_API_KEY`. 
 uv run uvicorn app.main:app_factory --factory --reload
 ```
 
-Open [the local app](http://127.0.0.1:8000). With the Google settings empty and secure cookies disabled, you can enter an email on the development login screen.
+Open [the local app](http://127.0.0.1:8000). With the Google settings empty and secure cookies disabled, choose **Sign in** on the front page and enter a development email.
 
 ## Set up Google sign-in
 
@@ -154,7 +154,7 @@ Every script and stylesheet is served by the app itself, and a strict Content-Se
 3. Supply `SARVAM_API_KEY` in the Render dashboard. The blueprint selects Sarvam 105B for meal estimates and Saaras v4 for recordings. The same key covers Sarvam Translate and Bulbul v4 for the spoken answers after a recording.
 4. Open the service URL and sign in. The blueprint calls the app's public `/healthz` endpoint every 10 minutes while the app is running. Set `KEEP_AWAKE_MINUTES=0` to let the service sleep when idle.
 
-Set `ALLOWED_EMAILS` to a comma-separated invite list to restrict sign-ups. The login page also has **Try it as a guest** for people who don't want to sign in (judges, say): a guest visit and all its data are deleted after `GUEST_HOURS` (default 24; 0 switches guests off), at most `MAX_GUESTS` (default 50) can exist at once, and guests ignore `ALLOWED_EMAILS` and `MAX_USERS`. Guests share the same hourly AI limits, including the app-wide cap. Use `MAX_USERS` to cap accounts and `AI_LOOKUPS_PER_HOUR` to set each person’s separate hourly limits for macro estimates, voice transcriptions, and coach requests. `AI_LOOKUPS_PER_HOUR_TOTAL` (default 150) caps AI requests per hour for everyone together, which limits how much of your Sarvam credit can be spent in an hour.
+Set `ALLOWED_EMAILS` to a comma-separated invite list to restrict sign-ups. The landing page also offers **Try it as a guest**. A guest visit and its data are deleted after `GUEST_HOURS` (default 24; 0 switches guests off), at most `MAX_GUESTS` (default 50) can exist at once, and guests ignore `ALLOWED_EMAILS` and `MAX_USERS`. Guests share the same hourly AI limits, including the app-wide cap. Use `MAX_USERS` to cap accounts and `AI_LOOKUPS_PER_HOUR` to set each person’s separate hourly limits for macro estimates, voice transcriptions, and coach requests. `AI_LOOKUPS_PER_HOUR_TOTAL` (default 150) caps AI requests per hour for everyone together, which limits how much of your Sarvam credit can be spent in an hour.
 
 ## Use on your phone
 

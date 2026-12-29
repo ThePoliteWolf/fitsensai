@@ -67,10 +67,12 @@ def web(tmp_path, google):
 
 # --- the happy path ---
 
-def test_login_page_offers_google_and_no_dev_login(web):
-    html = web.get("/login").text
-    assert "Continue with Google" in html
-    assert "/dev/login" not in html
+def test_sign_in_is_part_of_the_public_tour(web):
+    for path in ("/", "/login"):
+        html = web.get(path).text
+        assert 'data-page="landing"' in html
+        assert 'href="/auth/google"' in html and "Continue with Google" in html
+        assert "/dev/login" not in html
 
 
 def test_full_sign_in_creates_the_account_and_logs_in(web, google):

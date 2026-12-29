@@ -1,20 +1,4 @@
 (() => {
-  const languages = document.querySelector('#languages');
-  document.addEventListener('click', event => {
-    if (!languages.contains(event.target)) languages.open = false;
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && languages.open) {
-      languages.open = false;
-      languages.querySelector('summary').focus();
-    }
-  });
-
-  const examples = document.querySelector('.login-examples');
-  const nextExample = examples.querySelector('button');
-  nextExample.hidden = false;
-  nextExample.addEventListener('click', () => examples.classList.toggle('show-meal'));
-
   const viewer = document.querySelector('#screen-viewer');
   if (!viewer.showModal) return;
 
