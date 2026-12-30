@@ -96,6 +96,20 @@ def test_review_sheet_has_stepper_and_hides_raw_fields_in_details(logged_in):
     assert "Add to log" in html
 
 
+def test_review_sums_macros_before_rounding_across_foods(logged_in):
+    logged_in.app.state.ask_llm = lambda system, text: (
+        '{"items":[{"name":"Rice","quantity":100,"unit":"g","grams":100,'
+        '"calories":130,"protein_g":2.69,"carbs_g":28.17,"fat_g":0.28},'
+        '{"name":"Dal","quantity":1,"unit":"katori","grams":150,'
+        '"calories":160,"protein_g":9.89,"carbs_g":24.17,"fat_g":0.34}]}'
+    )
+    sheet = logged_in.post("/parse", data={"text": "rice and dal", "day": today(logged_in).isoformat()}).text
+    assert 'data-total>290</span>' in sheet
+    assert 'data-macro-total="protein_g">12.6</span>' in sheet
+    assert 'data-macro-total="carbs_g">52.3</span>' in sheet
+    assert 'data-macro-total="fat_g">0.62</span>' in sheet
+
+
 def test_goals_page_starts_with_only_the_cm_height_field_active(logged_in):
     html = logged_in.get("/goals").text
     ftin_panel = html.split('data-height-panel="ftin"')[1].split("</div>")[0]

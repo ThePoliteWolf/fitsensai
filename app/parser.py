@@ -3,9 +3,12 @@
 The LLM call is injected (`ask_llm`) so providers and tests share the same validation.
 """
 
+import math
+import re
 from collections.abc import Callable, Iterable
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 MEAL_TEXT_LIMIT = 2000
 MEAL_TEXT_TOO_LONG = f"Meal descriptions can be up to {MEAL_TEXT_LIMIT:,} characters."
@@ -31,7 +34,9 @@ Rules:
   1 glass of milk/lassi = 240 ml, 1 slice of bread = 30 g, 1 egg = 50 g, 1 cup tea with milk and sugar = 150 ml.
 - `quantity` is the number the user said, `unit` is what it was counted in
   (e.g. "piece", "katori", "slice", "tsp", "cup", "g"). Use singular unit names.
+- For "100 grams of cooked rice", use quantity 100, unit "g", grams 100. Never put a number in the unit.
 - `grams` and all macros are TOTALS for the whole quantity, not per unit.
+- Keep fractional grams for protein, carbs and fat, including amounts below 1 g. Do not round them to zero.
 - Keep `name` generic and short ("Dal tadka", "Boiled egg", "Butter toast"), no quantities in the name.
 - Whatever language the user wrote in, write `name`, `unit` and `assumptions` in English letters, using the
   dish's usual name ("Sambar", "Machher jhol", "Thepla"), so the same food has the same name in every language.
@@ -45,6 +50,17 @@ The user has saved these foods before. If an item matches one of them, reuse the
 name AND unit EXACTLY as written here, so their saved numbers can be applied:
 {foods}
 """
+
+
+def gram_weight(quantity: float, unit: str, grams: float) -> float | None:
+    """Recognize gram portions like 1 × '100 grams' without guessing when weights conflict."""
+    match = re.fullmatch(r"(?:(\d+(?:\.\d+)?)\s*)?(?:g|gm|gms|grams?)", unit.strip(), re.I)
+    if not match:
+        return None
+    weight = quantity * float(match[1] or 1)
+    if 0.01 <= weight <= 10_000 and (not grams or math.isclose(weight, grams)):
+        return grams or weight
+    return None
 
 
 class ParsedItem(BaseModel):
@@ -65,6 +81,15 @@ class ParsedItem(BaseModel):
     carbs_g: float = Field(ge=0, le=2_000)
     fat_g: float = Field(ge=0, le=1_000)
     assumptions: str = Field(default="", max_length=500)
+
+    @model_validator(mode="after")
+    def normalize_gram_portion(self) -> Self:
+        weight = gram_weight(self.quantity, self.unit, self.grams)
+        if weight is not None:
+            # Calories and macros already describe the entire portion.
+            self.quantity = self.grams = weight
+            self.unit = "g"
+        return self
 
 
 class ParsedMeal(BaseModel):

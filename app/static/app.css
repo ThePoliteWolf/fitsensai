@@ -165,6 +165,24 @@ summary::-webkit-details-marker { display: none; }
   #scan-sheet, #review { margin-block: auto; }
 }
 
+/* Keep the entire meal visible in the review footer as the food list scrolls. */
+.review-totals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.review-totals dt { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #526177; }
+.dark .review-totals dt { color: #b4bfd7; }
+.review-totals dt span { width: 7px; height: 7px; border-radius: 50%; }
+.review-totals dd { font-size: 17px; font-weight: 700; }
+.review-totals small { font-size: 12px; font-weight: 500; }
+@media (max-width: 360px) {
+  .review-totals dd { font-size: 15px; }
+  .review-totals dt { font-size: 11px; gap: 3px; }
+}
+
 /* Meal scanner */
 #scan-sheet { max-height: 92dvh; overflow: auto; }
 #scan-hint { margin-top: 8px; }

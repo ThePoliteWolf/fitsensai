@@ -45,7 +45,7 @@
           <span class="macro-icon {{ macro.chip }}">{{ icon(macro.icon) }}</span>{{ macro.label }}
         </dt>
         <dd class="mt-0.5 text-lg font-bold tabular-nums leading-tight">
-          {{ eaten | num(0) }}<span class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ (" / " ~ target ~ " g") if has_goal else " g" }}</span>
+          {{ eaten | macro_grams }}<span class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ (" / " ~ target ~ " g") if has_goal else " g" }}</span>
         </dd>
         <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700"
              role="progressbar" aria-label="{{ macro.label }}" aria-valuemin="0" aria-valuemax="100"

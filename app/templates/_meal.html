@@ -18,7 +18,7 @@
 
   <div class="mt-2 flex flex-wrap gap-1.5">
     {% for key, macro in MACROS.items() %}
-      <span class="rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums {{ macro.chip }}">{{ macro.short }} {{ meal[key] | num(0) }}g</span>
+      <span class="rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums {{ macro.chip }}">{{ macro.short }} {{ meal[key] | macro_grams }}g</span>
     {% endfor %}
   </div>
 
@@ -32,12 +32,12 @@
         <li class="py-2.5">
           <div class="flex items-baseline justify-between gap-3">
             <p class="font-medium">{{ item.name }}
-              <span class="text-sm font-normal text-slate-500 dark:text-slate-400">{{ item.quantity | num(2) }} {{ item.unit }}{% if item.grams and item.unit != "g" %} &middot; {{ item.grams | num(0) }} g{% endif %}</span>
+              <span class="text-sm font-normal text-slate-500 dark:text-slate-400">{{ portion(item.quantity, item.unit, item.grams) }}</span>
             </p>
             <p class="shrink-0 font-semibold tabular-nums">{{ item.calories | kcal }} <span class="text-xs font-medium text-slate-500 dark:text-slate-400">kcal</span></p>
           </div>
           <p class="mt-0.5 text-xs tabular-nums text-slate-500 dark:text-slate-400">
-            P {{ item.protein_g | num }} &middot; C {{ item.carbs_g | num }} &middot; F {{ item.fat_g | num }}
+            P {{ item.protein_g | macro_grams }} &middot; C {{ item.carbs_g | macro_grams }} &middot; F {{ item.fat_g | macro_grams }}
           </p>
           {% if item.assumptions %}<p class="mt-0.5 text-xs italic text-slate-500 dark:text-slate-400">{{ item.assumptions }}</p>{% endif %}
         </li>

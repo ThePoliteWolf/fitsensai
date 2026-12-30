@@ -4,13 +4,14 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app import models  # noqa: F401  (registers tables)
+from app import models, talk_back
 from app.db import Base
 from app.parser import ParsedItem, ParseError, build_system_prompt, parse_meal
 from app.services import (
     apply_saved_foods, calories_by_day, delete_meal, list_saved_foods,
     meals_for_day, save_meal, totals_for,
 )
+from app.templating import macro_grams, portion
 
 EGG_JSON = (
     '{"items": [{"name": "Boiled egg", "quantity": 2, "unit": "piece", "grams": 100,'
@@ -38,6 +39,63 @@ def test_parse_meal_reads_llm_json():
     items = parse_meal("2 eggs", lambda system, text: EGG_JSON)
     assert items[0].name == "Boiled egg"
     assert items[0].calories == 155
+
+
+@pytest.mark.parametrize("quantity,unit,grams", [
+    (1, "100 grams", 100), (2, "50g", 100), (100, "Grams", 100), (0.5, " 200 GM ", 100),
+    (1, "100 g", 0), (100, "g", 100),
+])
+def test_gram_weight_is_shown_once_without_rescaling_nutrition(quantity, unit, grams):
+    item = egg(name="Cooked rice", quantity=quantity, unit=unit, grams=grams, calories=130)
+    assert (item.quantity, item.unit, item.grams, item.calories) == (100, "g", 100, 130)
+    assert portion(quantity, unit, grams) == "100 g"
+    assert talk_back.describe([item], None).startswith("I heard 100 g Cooked rice.")
+
+
+def test_counted_and_conflicting_portions_remain_explicit():
+    assert portion(1, "katori", 150) == "1 katori · 150 g"
+    assert portion(2, "piece", 100) == "2 piece · 100 g"
+    assert portion(1, "100 grams", 120) == "1 × 100 grams · 120 g"
+    assert portion(1100, "g", 1100) == "1100 g"
+
+
+@pytest.mark.parametrize("value, expected", [(0, "0"), (0.003, "<0.01"), (0.28, "0.28"), (3, "3"), (28.17, "28.2")])
+def test_macro_display(value, expected):
+    assert macro_grams(value) == expected
+
+
+def test_rice_review_and_saved_meal(logged_in, settings):
+    logged_in.app.state.ask_llm = lambda system, text: (
+        '{"items":[{"name":"Cooked rice","quantity":1,"unit":"100 grams","grams":100,'
+        '"calories":130,"protein_g":3,"carbs_g":28,"fat_g":0.28}]}'
+    )
+    data = {"day": settings.today().isoformat(), "text": "100 grams rice", "reply_language": "en-IN"}
+    sheet = logged_in.post("/parse", data=data).text
+    assert 'data-bind="amount">100 g</p>' in sheet
+    assert 'name="unit" value="g"' in sheet
+    assert 'data-bind="calories">130</span>' in sheet
+    assert 'data-bind="fat_g">0.28</span>g' in sheet
+    assert 'name="fat_g" value="0.28"' in sheet
+    result = logged_in.post("/meals", data={
+        "day": data["day"], "raw_text": data["text"], "name": "Cooked rice", "quantity": "1",
+        "unit": "100 grams", "grams": "100", "calories": "130", "protein_g": "3", "carbs_g": "28",
+        "fat_g": "0.28", "assumptions": "", "remember": "1",
+    })
+    assert result.status_code == 204
+    home = logged_in.get("/").text
+    assert 'data-text="100 g Cooked rice"' in home
+    assert ">100 g</span>" in home
+    assert "F 0.28g</span>" in home
+    assert '0.28<span class="text-xs' in home
+    assert "1 100 grams" not in home
+
+
+def test_old_saved_gram_portions_keep_their_per_gram_values():
+    saved = models.SavedFood(name="Rice", name_key="rice", unit="100 grams", grams_per_unit=100,
+                             calories_per_unit=130, protein_g_per_unit=3, carbs_g_per_unit=28, fat_g_per_unit=0)
+    item = egg(name="Rice", quantity=150, unit="g", grams=150)
+    result = apply_saved_foods([item], [saved])[0]
+    assert (result.grams, result.calories, result.carbs_g) == (150, 195, 42)
 
 
 def test_parse_meal_rejects_empty_text():

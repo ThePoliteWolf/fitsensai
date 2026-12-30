@@ -354,7 +354,8 @@
   .review-items > :not([data-item]) { grid-column: 1 / -1; }
   #review [data-review] > div:last-child { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
   #review [data-review] > div:last-child > * { margin: 0; }
-  #review [data-review] > div:last-child p { gap: 12px; }
+  #review .review-totals { flex: 1 1 295px; }
+  #save-error:empty { display: none; }
   #review [data-review] > div:last-child > .grid { margin-left: auto; }
   #save-error:not(:empty) { width: 100%; }
 

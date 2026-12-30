@@ -90,6 +90,11 @@ document.addEventListener('click', function (event) {
 // --- 3. Review sheet -------------------------------------------------------
 const trim = (n, decimals) => String(parseFloat(n.toFixed(decimals)));
 
+function macroGrams(value) {
+  if (value > 0 && value < 0.01) return '<0.01';
+  return trim(value, value < 1 ? 2 : 1);
+}
+
 document.addEventListener('htmx:afterSwap', function (event) {
   if (event.detail.target.id !== 'review-body') return;
   const dialog = $('#review');
@@ -107,21 +112,36 @@ document.addEventListener('click', function (event) {
   }
 });
 
+const gramUnit = /^(?:g|gm|gms|grams?)$/i;
+
+function portionLabel(quantity, unit, grams) {
+  unit = unit.trim();
+  const match = unit.match(/^(?:(\d+(?:\.\d+)?)\s*)?(?:g|gm|gms|grams?)$/i);
+  if (match) {
+    const weight = quantity * Number(match[1] || 1);
+    if (weight > 0 && (!grams || Math.abs(weight - grams) < 1e-8)) return trim(weight, 2) + ' g';
+  }
+  const separator = /^\d/.test(unit) ? ' × ' : ' ';
+  return trim(quantity, 2) + separator + unit + (grams ? ' · ' + trim(grams, 2) + ' g' : '');
+}
+
 // Quantity changed: scale grams and macros by the same ratio.
 function scaleRow(input) {
   const previous = parseFloat(input.dataset.prev);
   const next = parseFloat(input.value);
   if (!(previous > 0) || !(next > 0)) return;
-  input.closest('[data-item]').querySelectorAll('[data-scale]').forEach(function (el) {
+  const row = input.closest('[data-item]');
+  const byWeight = gramUnit.test($('[name="unit"]', row).value.trim());
+  row.querySelectorAll('[data-scale]').forEach(function (el) {
+    if (byWeight && el.name === 'grams') {
+      el.value = input.value;
+      return;
+    }
     const value = parseFloat(el.value);
     if (isNaN(value)) return;
     // Keep the unrounded rate as someone types (e.g. 100 g → 2 → 25 g).
-    if (input.form.elements.scan) {
-      if (!el.dataset.perUnit) el.dataset.perUnit = String(value / previous);
-      el.value = trim(Number(el.dataset.perUnit) * next, 3);
-    } else {
-      el.value = Math.round(value * (next / previous) * 10) / 10;
-    }
+    if (!el.dataset.perUnit) el.dataset.perUnit = String(value / previous);
+    el.value = trim(Number(el.dataset.perUnit) * next, 3);
   });
   input.dataset.prev = next;
 }
@@ -129,20 +149,27 @@ function scaleRow(input) {
 // Re-draw the read-only summary (kcal, chips, total) from the real input values.
 function refreshReview(form) {
   let total = 0;
+  const macros = { protein_g: 0, carbs_g: 0, fat_g: 0 };
+  const keys = Object.keys(macros);
   form.querySelectorAll('[data-item]').forEach(function (row) {
     const field = (name) => row.querySelector('[name="' + name + '"]');
     const number = (name) => parseFloat(field(name).value) || 0;
     const bind = (name, text) => { row.querySelector('[data-bind="' + name + '"]').textContent = text; };
 
     bind('name', field('name').value);
-    const unit = field('unit').value;
-    const mass = number('grams') && unit !== 'g' ? ' · ' + trim(number('grams'), 0) + ' g' : '';
-    bind('amount', trim(number('quantity'), 2) + ' ' + unit + mass);
+    bind('amount', portionLabel(number('quantity'), field('unit').value, number('grams')));
     bind('calories', Math.round(number('calories')).toLocaleString());
-    ['protein_g', 'carbs_g', 'fat_g'].forEach((name) => bind(name, trim(number(name), 0)));
+    keys.forEach((name) => {
+      const value = number(name);
+      macros[name] += value;
+      bind(name, macroGrams(value));
+    });
     total += number('calories');
   });
   $('[data-total]', form).textContent = Math.round(total).toLocaleString();
+  keys.forEach((name) => {
+    $('[data-macro-total="' + name + '"]', form).textContent = macroGrams(macros[name]);
+  });
   $('[data-submit]', form).disabled = !$('[data-item]', form);
 }
 
@@ -150,6 +177,14 @@ document.addEventListener('input', function (event) {
   const form = event.target.closest('[data-review]');
   if (!form) return;
   if (event.target.matches('[data-scale]')) delete event.target.dataset.perUnit;
+  if (event.target.name === 'grams') {
+    const row = event.target.closest('[data-item]');
+    if (gramUnit.test($('[name="unit"]', row).value.trim())) {
+      const quantity = $('[data-qty]', row);
+      quantity.value = event.target.value;
+      scaleRow(quantity);
+    }
+  }
   if (event.target.matches('[data-qty]')) scaleRow(event.target);
   refreshReview(form);
 });
@@ -162,7 +197,7 @@ document.addEventListener('click', function (event) {
   if (stepper) {
     const input = $('[data-qty]', stepper.closest('[data-item]'));
     const unit = $('[name="unit"]', stepper.closest('[data-item]')).value;
-    const step = $('[name="scan"]', form) && ['g', 'ml'].includes(unit) ? 10 : 0.5;
+    const step = gramUnit.test(unit.trim()) || ($('[name="scan"]', form) && unit === 'ml') ? 10 : 0.5;
     const next = Math.max(0.5, (parseFloat(input.value) || 1) + Number(stepper.dataset.step) * step);
     input.value = trim(next, 2);
     input.dispatchEvent(new Event('input', { bubbles: true }));

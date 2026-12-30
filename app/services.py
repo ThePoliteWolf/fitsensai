@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Goal, Meal, MealItem, SavedFood, User
-from app.parser import ParsedItem
+from app.parser import ParsedItem, gram_weight
 from app.targets import BodyStats, Targets
 
 
@@ -38,14 +38,20 @@ def recent_saved_foods(session: Session, owner: str, limit: int) -> list[SavedFo
 
 def apply_saved_foods(items: Iterable[ParsedItem], saved: Iterable[SavedFood]) -> list[ParsedItem]:
     """Replace the LLM's numbers with the user's own where we have a match."""
-    lookup = {(food.name_key, food.unit.lower()): food for food in saved}
+    lookup = {(food.name_key, food.unit.lower()): (food, 1) for food in saved}
+    # Older saved foods can store nutrition per "100 grams" instead of per gram.
+    for food, _ in list(lookup.values()):
+        weight = gram_weight(1, food.unit, food.grams_per_unit)
+        if weight:
+            lookup.setdefault((food.name_key, "g"), (food, weight))
     result = []
     for item in items:
-        food = lookup.get((normalize_name(item.name), item.unit.lower()))
-        if food is None:
+        match = lookup.get((normalize_name(item.name), item.unit.lower()))
+        if match is None:
             result.append(item)
             continue
-        q = item.quantity
+        food, portion_size = match
+        q = item.quantity / portion_size
         result.append(item.model_copy(update={
             "name": food.name,
             "grams": food.grams_per_unit * q,
